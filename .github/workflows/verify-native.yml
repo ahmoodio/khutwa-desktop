@@ -1,0 +1,60 @@
+name: Verify native packages
+on:
+  push:
+    branches: [codex/verify-native-packages]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  launch:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            package: Windows-x64
+          - runner: macos-latest
+            package: macOS-Apple-Silicon
+          - runner: macos-15-intel
+            package: macOS-Intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download built package
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KHUTWA_ARTIFACT: Khutwa-${{ matrix.package }}
+        run: |
+          import os,subprocess,time
+          command=['gh','run','download','50138806765','--repo','ahmoodio/khutwa-desktop','--name',os.environ['KHUTWA_ARTIFACT'],'--dir','artifacts']
+          for attempt in range(30):
+              result=subprocess.run(command,capture_output=True,text=True)
+              if result.returncode==0:break
+              print('Waiting for the build artifact:',os.environ['KHUTWA_ARTIFACT'],flush=True)
+              time.sleep(20)
+          else:raise SystemExit(result.stderr)
+      - name: Launch packaged app and exit cleanly
+        shell: python
+        env:
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          import os,sys,subprocess,zipfile,tempfile
+          from pathlib import Path
+          archive=next(Path('artifacts').glob('*.zip'))
+          target=Path('extracted').resolve();target.mkdir()
+          if sys.platform=='darwin':
+              subprocess.run(['ditto','-x','-k',str(archive),str(target)],check=True)
+              executable=next(target.glob('*/Khutwa.app/Contents/MacOS/Khutwa'))
+          else:
+              with zipfile.ZipFile(archive) as z:z.extractall(target)
+              executable=next(target.glob('*/Khutwa.exe'))
+          with tempfile.TemporaryDirectory(prefix='khutwa-launch-') as data:
+              result=subprocess.run([str(executable),'--state-dir',data,'--quit-after','6'],timeout=60,capture_output=True,text=True,errors='replace')
+              print(result.stdout);print(result.stderr)
+              if result.returncode:raise SystemExit('Native app exited with code '+str(result.returncode))
+              if not (Path(data)/'state.json').is_file():raise SystemExit('Native app did not reach its save/exit path.')
+              print('Native Qt window launched and exited cleanly.')
