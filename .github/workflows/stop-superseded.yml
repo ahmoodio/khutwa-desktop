@@ -1,0 +1,16 @@
+name: Stop superseded build runs
+on:
+  push:
+    branches: [codex/stop-superseded-builds]
+permissions:
+  actions: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel only the two superseded runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST repos/ahmoodio/khutwa-desktop/actions/runs/50138806765/cancel
+          gh api --method POST repos/ahmoodio/khutwa-desktop/actions/runs/50140388620/cancel
