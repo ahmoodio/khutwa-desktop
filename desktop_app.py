@@ -9,7 +9,7 @@ import uuid
 
 from qt_compat import *
 from desktop_service import DesktopService
-from portable_data import prepare_data_dir
+from portable_data import prepare_data_dir,is_ui_entry
 from exam_resources import ARCHIVE_URL
 
 
@@ -29,7 +29,7 @@ class LocalPage(QWebEnginePage):
     def __init__(self,profile,root,parent):super().__init__(profile,parent);self.root=root.resolve()
     def acceptNavigationRequest(self,url,kind,is_main_frame):
         if not is_main_frame:return True
-        return url.isLocalFile() and Path(url.toLocalFile()).resolve()==self.root/'ui/index.html'
+        return url.isLocalFile() and is_ui_entry(self.root,url.toLocalFile())
 
 
 class Bridge(QObject):
@@ -273,6 +273,7 @@ class MainWindow(QMainWindow):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--state-dir');parser.add_argument('--check',action='store_true')
+    parser.add_argument('--smoke-test',action='store_true')
     parser.add_argument('--quit-after',type=float);parser.add_argument('--background',action='store_true')
     args=parser.parse_args()
     if args.check:
@@ -296,7 +297,27 @@ def main():
     if not args.background or not window.tray:window.show()
     application.aboutToQuit.connect(lambda:(service.cancel_ai.set(),service.state.save()))
     if service.state.data['floating_enabled']:window.floating.show()
-    if args.quit_after:QTimer.singleShot(int(args.quit_after*1000),window.quit_app)
+    if args.smoke_test:
+        probe={'stage':'focus','success':False}
+        expected_days=(service.schedule.end_date-service.schedule.start_date).days+1
+        def record_probe():
+            (service.data/'smoke-test.json').write_text(json.dumps(probe),encoding='utf-8')
+        def received(raw):
+            try:
+                value=json.loads(raw or '{}');probe['screen']=value
+                if probe['stage']=='focus' and value.get('focus'):
+                    probe['stage']='plan';window.show_dashboard('plan')
+                elif probe['stage']=='plan' and value.get('days')==expected_days:
+                    probe['success']=True;record_probe();window.closing=True;application.exit(0);return
+                record_probe()
+            except (TypeError,ValueError) as exc:probe['error']=str(exc);record_probe()
+            QTimer.singleShot(250,check_screen)
+        def check_screen():
+            window.ui.page().runJavaScript("JSON.stringify({focus:!!document.getElementById('timer-clock'),days:document.querySelectorAll('[data-day-section]').length})",received)
+        def failed_probe():
+            if not probe['success']:record_probe();window.closing=True;application.exit(2)
+        record_probe();QTimer.singleShot(500,check_screen);QTimer.singleShot(20000,failed_probe)
+    elif args.quit_after:QTimer.singleShot(int(args.quit_after*1000),window.quit_app)
     code=application.exec();lock.unlock();return code
 
 

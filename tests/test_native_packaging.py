@@ -2,6 +2,7 @@ from pathlib import Path
 import os,tempfile,unittest,zipfile
 from unittest.mock import patch
 from build_native import zip_folder,create_dmg
+from portable_data import is_ui_entry
 
 class NativePackagingTests(unittest.TestCase):
     def test_zip_preserves_bundle_files_and_relative_symlinks(self):
@@ -16,13 +17,25 @@ class NativePackagingTests(unittest.TestCase):
                     self.assertEqual(z.read('Khutwa/link'),b'Khutwa.exe')
                     self.assertEqual(z.getinfo('Khutwa/link').external_attr>>16,0o120777)
 
+    def test_ui_navigation_accepts_packaged_resource_symlinks(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);resources=root/'Resources/ui';resources.mkdir(parents=True)
+            entry=resources/'index.html';entry.write_text('trusted UI')
+            frameworks=root/'Frameworks';frameworks.mkdir()
+            if os.name=='nt':
+                self.assertTrue(is_ui_entry(root/'Resources',entry))
+            else:
+                (frameworks/'ui').symlink_to('../Resources/ui',target_is_directory=True)
+                self.assertTrue(is_ui_entry(frameworks,entry))
+            self.assertFalse(is_ui_entry(root/'Resources',resources/'untrusted.html'))
+
     def test_dmg_requires_macos_and_stages_a_portable_folder(self):
         with patch('build_native.sys.platform','linux'):
             with self.assertRaises(RuntimeError):create_dmg(Path('/unused'),Path('/unused.dmg'))
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);folder=root/'release';folder.mkdir()
             (folder/'Khutwa.app').mkdir();(folder/'data').mkdir()
-            def check(command):
+            def check(command,**kwargs):
                 self.assertEqual(command[:2],['hdiutil','create'])
                 staging=Path(command[command.index('-srcfolder')+1])
                 self.assertTrue((staging/'Khutwa/Khutwa.app').is_dir())
@@ -36,7 +49,7 @@ class CreateDmgTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);folder=root/'release';folder.mkdir()
             (folder/'Khutwa.app').mkdir();(folder/'data').mkdir()
-            def check(command):
+            def check(command,**kwargs):
                 self.assertEqual(command[0],'/opt/homebrew/bin/create-dmg')
                 self.assertIn('--skip-jenkins',command)
                 self.assertNotIn('--app-drop-link',command)

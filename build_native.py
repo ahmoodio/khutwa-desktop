@@ -39,14 +39,14 @@ def create_dmg(release,destination):
             # CI has no interactive Finder session; skip only its cosmetic AppleScript.
             if os.environ.get('CI','').lower() in ('1','true'):command.append('--skip-jenkins')
             command.extend([str(destination),str(staging)])
-            subprocess.check_call(command)
+            subprocess.check_call(command,timeout=600)
         else:
             print('create-dmg is unavailable; creating a basic DMG with hdiutil. Install: brew install create-dmg')
-            subprocess.check_call(['hdiutil','create','-ov','-volname','Khutwa','-format','UDZO','-srcfolder',str(staging),str(destination)])
+            subprocess.check_call(['hdiutil','create','-ov','-volname','Khutwa','-format','UDZO','-srcfolder',str(staging),str(destination)],timeout=600)
 
 
 def main():
-    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean',str(ROOT/'packaging/khutwa.spec')],cwd=ROOT)
+    subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean',str(ROOT/'packaging/khutwa.spec')],cwd=ROOT,timeout=900)
     platform={'win32':'Windows','darwin':'macOS'}.get(sys.platform,'Linux')
     release=ROOT/'release'/('Khutwa-'+platform)
     if release.exists():shutil.rmtree(release)
@@ -59,7 +59,15 @@ def main():
         executable=release/('Khutwa.exe' if sys.platform=='win32' else 'Khutwa')
     if not executable.is_file():raise RuntimeError('The native executable was not produced.')
     # Load Qt and the shared backend in the frozen environment without creating a window.
-    subprocess.check_call([str(executable),'--check'],cwd=release)
+    subprocess.check_call([str(executable),'--check'],cwd=release,timeout=60)
+    with tempfile.TemporaryDirectory(prefix='khutwa-native-ui-') as temporary:
+        env=dict(os.environ,QTWEBENGINE_CHROMIUM_FLAGS='--disable-gpu')
+        result=subprocess.run([str(executable),'--smoke-test','--state-dir',temporary],cwd=release,env=env,timeout=60)
+        report=Path(temporary)/'smoke-test.json'
+        details=report.read_text(encoding='utf-8') if report.exists() else 'The native app did not initialize.'
+        print('Native UI check:',details,flush=True)
+        if result.returncode or not report.exists() or not json.loads(details).get('success'):
+            raise RuntimeError('The packaged focus/daily UI did not render correctly.')
     (release/'data').mkdir()
     (release/'data/portable-storage.json').write_text(json.dumps(FRESH)+'\n',encoding='utf-8')
     (release/'data/schedule.json').write_text(json.dumps(fresh_plan(ROOT),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

@@ -45,3 +45,8 @@ def prepare_data_dir(app_root, override=None, *, legacy=None):
     marker.write_text(json.dumps(dict(mode='portable',imported_files=copied,
                                      imported_at=datetime.now(timezone.utc).isoformat()),indent=2)+'\n')
     return target
+
+
+def is_ui_entry(root,filename):
+    """Compare canonical paths, including PyInstaller macOS resource symlinks."""
+    return Path(filename).resolve()==(Path(root)/'ui/index.html').resolve()
