@@ -164,19 +164,22 @@ class MainWindow(QMainWindow):
         self.browser_container=QWidget();layout=QVBoxLayout(self.browser_container);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
         self.browser_topbar=QFrame();self.browser_topbar.setObjectName('browserTopbar');self.browser_topbar.setFixedHeight(72)
         controls=QHBoxLayout(self.browser_topbar);controls.setContentsMargins(28,0,28,0);controls.setSpacing(10)
-        breadcrumb=QHBoxLayout();breadcrumb.setSpacing(12)
+        controls.setDirection(QBoxLayout.Direction.LeftToRight)
+        breadcrumb=QHBoxLayout();breadcrumb.setDirection(QBoxLayout.Direction.LeftToRight);breadcrumb.setSpacing(10)
         brand=QLabel('خُطوة');brand.setObjectName('browserBrand')
         divider=QLabel('/');divider.setObjectName('browserDivider')
         self.browser_title=QLabel('زاويتي');self.browser_title.setObjectName('browserTitle');self.browser_title.setTextFormat(Qt.TextFormat.PlainText)
+        self.browser_title.setMaximumWidth(360);self.browser_title.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         breadcrumb.addWidget(brand);breadcrumb.addWidget(divider);breadcrumb.addWidget(self.browser_title)
-        controls.addLayout(breadcrumb,1)
-        nav=QHBoxLayout();nav.setSpacing(6)
+        controls.addLayout(breadcrumb);controls.addStretch(1)
+        nav_frame=QFrame();nav_frame.setObjectName('browserNav')
+        nav=QHBoxLayout(nav_frame);nav.setDirection(QBoxLayout.Direction.LeftToRight);nav.setContentsMargins(4,4,4,4);nav.setSpacing(2)
         for title,callback in [('رجوع',lambda:self.browser.back()),('تقدم',lambda:self.browser.forward()),('تحديث',lambda:self.browser.reload())]:
             button=QPushButton(title);button.setObjectName('browserAction');button.clicked.connect(callback);nav.addWidget(button)
         archive=QPushButton('الأرشيف');archive.setObjectName('browserAction');archive.clicked.connect(lambda:self.browser.setUrl(QUrl(ARCHIVE_URL)));nav.addWidget(archive)
         external=QPushButton('فتح خارجي');external.setObjectName('browserAction');external.clicked.connect(lambda:QDesktopServices.openUrl(self.browser.url()));nav.addWidget(external)
-        back_to_app=QPushButton('العودة إلى خُطوة');back_to_app.setObjectName('browserPrimary');back_to_app.clicked.connect(lambda:self.show_dashboard('library'));nav.addWidget(back_to_app)
-        controls.addLayout(nav)
+        controls.addWidget(nav_frame)
+        back_to_app=QPushButton('العودة إلى خُطوة');back_to_app.setObjectName('browserPrimary');back_to_app.clicked.connect(lambda:self.show_dashboard('library'));controls.addWidget(back_to_app)
         layout.addWidget(self.browser_topbar)
         self.browser_status=QLabel();self.browser_status.setObjectName('browserStatus');self.browser_status.setTextFormat(Qt.TextFormat.PlainText);self.browser_status.setFixedHeight(28);layout.addWidget(self.browser_status)
         self.browser=QWebEngineView()
@@ -192,6 +195,10 @@ class MainWindow(QMainWindow):
         self.browser.loadStarted.connect(lambda:self.browser_status.setText('جارٍ تحميل الصفحة…'))
         self.browser.loadFinished.connect(lambda ok:self.browser_status.setText('' if ok else 'تعذّر تحميل الصفحة؛ يمكنك إعادة المحاولة أو فتحها خارجيًا'))
         layout.addWidget(self.browser,1);self.stack.addWidget(self.browser_container)
+        font_path=asset_root()/'ui/fonts/NotoSansArabic-Regular.ttf'
+        font_id=QFontDatabase.addApplicationFont(str(font_path))
+        families=QFontDatabase.applicationFontFamilies(font_id) if font_id>=0 else []
+        if families:self.browser_container.setFont(QFont(families[0],10))
         self.sync_browser_theme(self.service.state.data.get('theme','dark'))
 
     def sync_browser_theme(self,theme):
@@ -203,16 +210,17 @@ class MainWindow(QMainWindow):
         else:
             bg='#151816';surface='#1b201d';border='#303831';text='#eff2ed';muted='#929d94';accent='#9dd8ba';ink='#163a28';raised='#252c27'
         self.browser_container.setStyleSheet(f"""
-            QWidget {{ background:{bg}; color:{text}; font-family:'Segoe UI',Tahoma,sans-serif; font-size:14px; }}
+            QWidget {{ background:{bg}; color:{text}; font-size:14px; }}
             QFrame#browserTopbar {{ background:{bg}; border-bottom:1px solid {border}; }}
-            QLabel#browserBrand {{ font-size:20px; font-weight:600; }}
-            QLabel#browserDivider {{ color:{muted}; font-size:16px; }}
-            QLabel#browserTitle {{ color:{muted}; font-size:14px; }}
+            QFrame#browserNav {{ background:{surface}; border:1px solid {border}; border-radius:12px; }}
+            QLabel#browserBrand {{ color:{text}; font-size:18px; font-weight:600; }}
+            QLabel#browserDivider {{ color:{muted}; font-size:15px; }}
+            QLabel#browserTitle {{ color:{muted}; font-size:13px; padding-left:3px; }}
             QLabel#browserStatus {{ background:{bg}; color:{muted}; padding:0 28px; font-size:12px; }}
-            QPushButton {{ min-height:36px; padding:0 12px; border:1px solid {border}; border-radius:8px; background:{surface}; color:{text}; }}
-            QPushButton:hover {{ background:{raised}; }}
-            QPushButton#browserPrimary {{ background:{accent}; border-color:{accent}; color:{ink}; font-weight:600; }}
-            QPushButton#browserPrimary:hover {{ background:{accent}; }}
+            QPushButton {{ min-height:36px; padding:0 13px; border:1px solid transparent; border-radius:9px; background:transparent; color:{muted}; font-weight:500; }}
+            QPushButton:hover {{ background:{raised}; border-color:{border}; color:{text}; }}
+            QPushButton#browserPrimary {{ min-height:40px; padding:0 16px; background:{accent}; border-color:{accent}; border-radius:11px; color:{ink}; font-weight:600; }}
+            QPushButton#browserPrimary:hover {{ background:{accent}; border-color:{accent}; color:{ink}; }}
         """)
 
     def open_browser(self,url=ARCHIVE_URL):
