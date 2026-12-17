@@ -37,7 +37,7 @@ def create_dmg(release,destination):
                      '--window-size','720','400','--icon-size','96','--text-size','14',
                      '--icon','Khutwa','200','170','--icon','READ ME FIRST.txt','500','170']
             # CI has no interactive Finder session; skip only its cosmetic AppleScript.
-            if os.environ.get('CI','').lower() in ('1','true'):command.append('--skip-jenkins')
+            if os.environ.get('CI','').lower() in ('1','true'):command.extend(['--skip-jenkins','--sandbox-safe'])
             command.extend([str(destination),str(staging)])
             subprocess.check_call(command,timeout=600)
         else:

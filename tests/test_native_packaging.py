@@ -52,6 +52,7 @@ class CreateDmgTests(unittest.TestCase):
             def check(command,**kwargs):
                 self.assertEqual(command[0],'/opt/homebrew/bin/create-dmg')
                 self.assertIn('--skip-jenkins',command)
+                self.assertIn('--sandbox-safe',command)
                 self.assertNotIn('--app-drop-link',command)
                 self.assertEqual(command[-2],str(root/'result.dmg'))
                 staging=Path(command[-1])
@@ -66,5 +67,6 @@ class CreateDmgTests(unittest.TestCase):
             with patch('build_native.sys.platform','darwin'),patch('build_native.shutil.which',return_value='/usr/local/bin/create-dmg'),patch.dict(os.environ,{'CI':'false'}),patch('build_native.subprocess.check_call') as run:
                 create_dmg(folder,Path(d)/'result.dmg')
             self.assertNotIn('--skip-jenkins',run.call_args.args[0])
+            self.assertNotIn('--sandbox-safe',run.call_args.args[0])
 
 if __name__=='__main__':unittest.main()
