@@ -8,9 +8,8 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Cancel only the two superseded runs
+      - name: Cancel the superseded Intel DMG run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --method POST repos/ahmoodio/khutwa-desktop/actions/runs/50138806765/cancel
-          gh api --method POST repos/ahmoodio/khutwa-desktop/actions/runs/50140388620/cancel
+          gh api --method POST repos/ahmoodio/khutwa-desktop/actions/runs/50140998089/cancel
