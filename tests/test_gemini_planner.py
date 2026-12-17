@@ -119,7 +119,7 @@ class GeminiPlannerTests(unittest.TestCase):
         with self.assertRaises(GeminiError):generation_context(self.data,'وقت متاح')
 
     def test_keyring_unavailable_does_not_fall_back_to_plaintext(self):
-        with patch('api_secrets.secret_api',return_value=None):
+        with patch('api_secrets.secret_api',return_value=None),patch('api_secrets.native_keyring',return_value=None):
             with self.assertRaises(ValueError):remember_key(self.root,KEY)
         self.assertFalse(any(KEY.encode() in p.read_bytes() for p in self.root.rglob('*') if p.is_file()))
         self.assertNotIn(str(self.root),json.dumps(attributes(self.root)))
