@@ -1,0 +1,38 @@
+window.khutwa-floating { background: #143D3A; color: #EDF5ED; font-family: "Noto Sans Arabic", "Noto Sans", sans-serif; font-size: 12px; }
+.khutwa-floating .floating-header { background: #112322; color: #EDF5ED; border-bottom: 1px solid #36554a; padding: 5px 8px; }
+.khutwa-floating .float-brand { font-size: 19px; font-weight: 800; }
+.khutwa-floating .float-tagline { color: #F2C17B; font-size: 12px; }
+.khutwa-floating .float-mode { color: #AEC2B7; font-size: 11px; }
+.khutwa-floating .float-subject { font-size: 20px; font-weight: 800; margin-top: 4px; }
+.khutwa-floating .float-topic { font-size: 12px; }
+.khutwa-floating .float-pages { color: #9DD8BA; font-size: 12px; }
+.khutwa-floating .float-timer { font-family: "DejaVu Sans Mono", monospace; font-size: 48px; font-weight: 700; margin-top: 6px; }
+.khutwa-floating .float-caption { font-size: 11px; color: #BCD6C9; }
+.khutwa-floating .float-next { font-size: 11px; color: #C0D6CA; }
+.khutwa-floating .float-streak { color: #F2C17B; font-size: 11px; }
+.khutwa-floating .float-footnote { color: #AEC2B7; font-size: 10px; }
+.khutwa-floating .float-feedback { color: #C8F3CB; font-size: 11px; }
+.khutwa-floating button { background: #2A5148; color: #EDF5ED; border: none; box-shadow: none; text-shadow: none; border-radius: 12px; padding: 6px 11px; }
+.khutwa-floating button:hover { background: #3C6657; }
+.khutwa-floating button:disabled { opacity: .5; }
+.khutwa-floating .float-primary { background: #9DD8BA; color: #193B35; font-weight: 700; }
+.khutwa-floating .float-primary:hover { background: #B9E4C8; }
+.khutwa-floating .float-secondary { background: transparent; color: #C7E4D3; border: 1px solid #557568; }
+.khutwa-floating .floating-header button { padding: 3px 8px; border-radius: 9px; font-size: 11px; }
+.khutwa-floating .floating-header button:checked { background: #4C503A; color: #FFDBA6; }
+.khutwa-floating progressbar trough { min-height: 5px; background: #325A4F; border-radius: 4px; }
+.khutwa-floating progressbar progress { min-height: 5px; background: #9DD8BA; border-radius: 4px; }
+window.khutwa-floating.light { background: #F7F5EF; color: #193B35; }
+.khutwa-floating.light .floating-header { background: #EBF0E7; color: #193B35; border-color: #CEDACB; }
+.khutwa-floating.light .float-tagline { color: #8B6229; }
+.khutwa-floating.light .float-mode, .khutwa-floating.light .float-caption, .khutwa-floating.light .float-next, .khutwa-floating.light .float-footnote { color: #567068; }
+.khutwa-floating.light .float-pages { color: #2E7156; }
+.khutwa-floating.light .float-streak { color: #8B6229; }
+.khutwa-floating.light .float-feedback { color: #2C7050; }
+.khutwa-floating.light button { background: #E2EADD; color: #193B35; }
+.khutwa-floating.light button:hover { background: #D4E3CF; }
+.khutwa-floating.light .float-primary { background: #143D3A; color: #EDF5ED; }
+.khutwa-floating.light .float-secondary { background: transparent; color: #193B35; border-color: #BBCCBD; }
+.khutwa-floating.light .floating-header button:checked { background: #F2DEB7; color: #6F501F; }
+.khutwa-floating.light progressbar trough { background: #DCE6DA; }
+.khutwa-floating.light progressbar progress { background: #4C9470; }

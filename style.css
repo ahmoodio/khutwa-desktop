@@ -1,0 +1,170 @@
+/* Khutwa desktop: shared surfaces, readable Arabic type, light and dark themes. */
+@define-color khutwa_bg #111b1d;
+@define-color khutwa_surface #1a282b;
+@define-color khutwa_raised #223337;
+@define-color khutwa_line #33474b;
+@define-color khutwa_text #edf5f2;
+@define-color khutwa_muted #afc5bf;
+@define-color khutwa_accent #a5dfbf;
+
+window.study-app, .study-app .app-body, .study-app .app-scroll,
+.study-app .brand-header { background: @khutwa_bg; color: @khutwa_text; }
+.study-app, .brand-dialog { font-family: "Noto Sans Arabic", "Noto Sans", sans-serif; font-size: 13px; }
+.page { padding: 28px 32px 32px; }
+.brand-header { border-bottom: 1px solid alpha(@khutwa_muted,.12); }
+.brand-name { font-size: 20px; font-weight: 800; }
+.brand { font-size: 29px; font-weight: 800; }
+.subtitle { font-size: 13px; opacity: .75; }
+.view-switcher { border-radius: 12px; background: alpha(@khutwa_muted,.08); padding: 4px; }
+.view-switcher button { border-radius: 9px; padding: 7px 22px; background: transparent; }
+.view-switcher button:checked { background: #314b44; color: #d7f4e4; }
+.section-title { font-size: 19px; font-weight: 800; }
+.card-heading { font-size: 15px; font-weight: 700; }
+.eyebrow, .next-title { font-size: 12px; font-weight: 700; opacity: .8; }
+.muted { opacity: .75; }
+.small, .footer-note, .stat-label { font-size: 12px; }
+.footer-note { opacity: .7; }
+
+.hero { background: linear-gradient(145deg, #20584c, #153c39); color: #f1faf5;
+        border: 1px solid #437567; border-radius: 24px; padding: 26px; }
+.hero.break-mode { background: linear-gradient(145deg, #365740, #234137); border-color: #608069; }
+.hero.waiting-mode { background: linear-gradient(145deg, #2b4c58, #20363e); border-color: #496674; }
+.hero.manual-mode { background: linear-gradient(145deg, #51476b, #34374f); border-color: #776a92; }
+.hero.exam-mode { background: linear-gradient(145deg, #664e3e, #443a37); border-color: #92715a; }
+.hero .mode { font-size: 12px; font-weight: 700; color: #c3e8d7; }
+.hero .subject { font-size: 28px; font-weight: 800; margin-top: 6px; }
+.hero .topic { font-size: 16px; font-weight: 600; }
+.hero .pages { font-size: 14px; color: #ccebdc; }
+.hero .target { font-size: 13px; color: #d1e4dc; }
+.timer, .compact-timer { font-family: "DejaVu Sans Mono", monospace; font-weight: 700; font-variant-numeric: tabular-nums; }
+.timer { font-size: 64px; margin-top: 14px; margin-bottom: 2px; }
+.compact-timer { font-size: 44px; }
+.timer-caption { font-size: 12px; color: #d0e7dd; }
+.hero button { border-radius: 12px; padding: 9px 18px; background: alpha(white,.09); color: #f1faf5; box-shadow: none; }
+.hero button:hover { background: alpha(white,.17); }
+.hero button.primary { background: #bce8cd; color: #163c31; font-weight: 800; padding: 11px 34px; }
+.hero button.primary:hover { background: #d1f2de; }
+.hero button:disabled { opacity: .5; }
+.hero progressbar trough { background: alpha(white,.15); min-height: 5px; border-radius: 5px; }
+.hero progressbar progress { background: #bce8cd; min-height: 5px; border-radius: 5px; }
+.next-box { padding: 14px 18px; border-radius: 14px; background: alpha(@khutwa_accent,.055); border: 1px solid alpha(@khutwa_accent,.12); }
+.next-value { font-size: 13px; }
+.streak-panel { padding: 22px; border-radius: 24px; background: #29352e; border: 1px solid #505743; }
+.streak-number { color: #f2c788; font-family: "DejaVu Sans Mono", monospace; font-size: 46px; font-weight: 800; }
+.streak-message { font-size: 14px; }
+.streak-panel separator { opacity: .35; margin: 4px 0; }
+.streak-panel button.pill { background: #3c5143; color: #e2f2e5; border-radius: 11px; padding: 10px; font-weight: 700; }
+.mini-day { min-width: 22px; min-height: 30px; border-radius: 8px; background: alpha(white,.05); font-size: 11px; border: 1px solid transparent; }
+.mini-day.achieved { color: #d0f3dc; background: #37634a; }
+.mini-day.today { border-color: #edc58b; }
+
+.stat, .metric-card, .surface-card, .subject-card, .selected-session {
+    background: @khutwa_surface; border: 1px solid @khutwa_line; border-radius: 16px; padding: 18px; }
+.stat { padding: 15px 10px; }
+.stat-value { font-size: 21px; font-weight: 800; }
+.stat-label { opacity: .75; }
+.metric-card { padding: 22px 12px; }
+.metric-number { font-size: 31px; font-weight: 800; color: @khutwa_accent; }
+.subject-percent { font-size: 18px; font-weight: 700; }
+.daily-progress trough, .subject-card progressbar trough, .badge-progress trough,
+.milestone-next progressbar trough { background: alpha(@khutwa_muted,.17); min-height: 5px; border-radius: 5px; }
+.daily-progress progress, .subject-card progressbar progress, .badge-progress progress,
+.milestone-next progressbar progress { background: #9ed6b7; min-height: 5px; border-radius: 5px; }
+.subject-m progressbar progress { background: #8abaf0; }
+.subject-p progressbar progress { background: #baa7ec; }
+.subject-c progressbar progress { background: #efc383; }
+.subject-t progressbar progress { background: #8bd4da; }
+.subject-a progressbar progress { background: #d89eb5; }
+
+.agenda-tools { padding: 16px; background: @khutwa_surface; border: 1px solid @khutwa_line; border-radius: 16px; }
+.agenda-tools searchentry { min-height: 38px; border-radius: 10px; }
+.agenda-tools dropdown > button { padding: 7px 12px; border-radius: 10px; }
+.agenda { border-radius: 16px; border: 1px solid @khutwa_line; background: @khutwa_surface; }
+.agenda row { padding: 5px 10px; border-bottom: 1px solid alpha(@khutwa_muted,.08); }
+.agenda row:last-child { border-bottom: none; }
+.agenda row:hover { background: alpha(@khutwa_accent,.065); }
+.agenda row.current, .agenda row.current.completed { background: #24483d; border-right: 3px solid #a5dfbf; }
+.agenda row.completed { background: alpha(@khutwa_accent,.035); }
+.agenda row.exam { background: alpha(#efc383,.075); }
+.agenda .row-title { font-size: 14px; font-weight: 700; }
+.agenda .row-detail, .agenda .break-label { font-size: 12px; opacity: .78; }
+.agenda .time { font-family: "DejaVu Sans Mono", monospace; font-size: 12px; font-weight: 700; color: #c4d9d1; }
+.agenda .done-label { color: #a5dfbf; }
+.checklist-heading { padding: 15px 12px 9px; background: @khutwa_bg; }
+.resource-switcher { padding: 8px; }
+.resource-switcher button { border-radius: 8px; padding: 6px 18px; }
+.browser-toolbar { background: @khutwa_surface; padding: 8px 12px; border-bottom: 1px solid @khutwa_line; }
+.browser-status { background: #433c29; color: #ffe3a9; padding: 10px 14px; }
+.subject-tag { font-size: 11px; color: #b7d8c2; background: alpha(#a5dfbf,.07); border-radius: 7px; padding: 4px 7px; }
+.task-minutes { font-size: 11px; font-weight: 700; color: #b7d8c2; }
+.exam-countdown { font-size: 15px; font-weight: 800; color: #f2c788; }
+.agenda togglebutton:checked { background: #65502f; color: #ffe0a2; }
+.calendar-day { padding: 11px 6px; background: @khutwa_raised; border-radius: 12px; border: 1px solid transparent; }
+.calendar-day.achieved { background: #326047; color: #d2f9df; }
+.calendar-day.today { border-color: #edc58b; }
+.calendar-day.future { opacity: .5; }
+.calendar-number { font-size: 18px; font-weight: 700; }
+flowboxchild { padding: 0; }
+.badge-card { padding: 17px; border-radius: 14px; background: @khutwa_raised; border: 1px solid @khutwa_line; }
+.badge-card.locked { opacity: 1; }
+.badge-card.earned { background: #3a422f; border-color: #837449; color: #ffe8bc; }
+.badge-requirement, .badge-progress-label { font-size: 12px; opacity: .8; }
+.badge-status { color: #b9dec7; }
+.badge-card.earned .badge-status { color: #ffe1a4; }
+.badge-card.earned progress { background: #edc58b; }
+.milestone-count { color: #f2c788; background: #354333; border: 1px solid #61704b; border-radius: 10px; padding: 5px 11px; }
+.milestone-next { background: #203e33; border: 1px solid #426956; border-radius: 16px; padding: 16px; }
+.milestone-expand { background: #304b3d; color: #e0f1e3; border-radius: 11px; padding: 10px; }
+.review-row { padding: 12px 6px; }
+.empty-state { padding: 24px; opacity: .75; }
+.history-row { padding: 13px 16px; background: alpha(@khutwa_muted,.05); border-radius: 11px; }
+.notes-input { border-radius: 10px; border: 1px solid alpha(@khutwa_muted,.3); }
+.brand-dialog, .brand-dialog toolbarview, .brand-dialog scrolledwindow, .brand-dialog headerbar { background: @khutwa_bg; color: @khutwa_text; }
+.brand-dialog preferencesgroup list, .brand-dialog .notes-input textview, .brand-dialog .notes-input text { background: @khutwa_surface; color: @khutwa_text; }
+.brand-dialog button.suggested-action { background: #a5dfbf; color: #193b35; }
+.brand-dialog switch:checked { background: #54866b; }
+
+/* Light surfaces keep the timer's dark backdrop for a stable visual anchor. */
+window.study-app.light, .study-app.light .app-body, .study-app.light .app-scroll,
+.study-app.light .brand-header { background: #f5f5ef; color: #203a33; }
+.light .view-switcher { background: #e6ebe3; }
+.light .view-switcher button:checked { background: #ffffff; color: #204b3c; }
+.light .brand-header button { color: #203a33; }
+.light .stat, .light .metric-card, .light .surface-card, .light .subject-card,
+.light .selected-session, .light .agenda-tools, .light .agenda { background: #fffefa; border-color: #d7e1d7; color: #203a33; }
+.light .metric-number { color: #286449; }
+.light .next-box { background: #eaf0e5; border-color: #d4e1d1; }
+.light .streak-panel { background: #fff3df; border-color: #e3d4b5; }
+.light .streak-number { color: #995d23; }
+.light .streak-panel button.pill { background: #e2ebd9; color: #30553c; }
+.light .mini-day { background: #eee7d9; }
+.light .mini-day.achieved { background: #cce5d0; color: #285739; }
+.light .mini-day.today { border-color: #a47437; }
+.light .agenda row { border-bottom-color: #e9eee7; }
+.light .agenda row.current, .light .agenda row.current.completed { background: #e0eee1; border-right-color: #377859; }
+.light .agenda row.completed { background: #f4f8f0; }
+.light .agenda .time, .light .agenda .done-label { color: #375e4e; }
+.light .checklist-heading { background: #f5f5ef; }
+.light .browser-toolbar { background: #fffefa; border-bottom-color: #d7e1d7; }
+.light .browser-status { background: #fff0cc; color: #6e5126; }
+.light .subject-tag, .light .task-minutes { color: #376147; }
+.light .exam-countdown { color: #87571f; }
+.light .agenda togglebutton:checked { background: #f8e4b9; color: #6d4f1e; }
+.light .calendar-day { background: #e8eee4; }
+.light .calendar-day.achieved { background: #cbe3d0; color: #285739; }
+.light .calendar-day.today { border-color: #a47437; }
+.light .badge-card { background: #fffefa; border-color: #d7e1d7; color: #203a33; }
+.light .badge-card.earned { background: #fff0cc; border-color: #dec795; color: #6e5126; }
+.light .badge-status { color: #386349; }
+.light .badge-card.earned .badge-status { color: #76551f; }
+.light .milestone-count { background: #f6e5b7; color: #6d501e; border-color: #d7c696; }
+.light .milestone-next { background: #e7efe1; border-color: #c7d9c3; }
+.light .milestone-expand { background: #dfe9d8; color: #264c37; }
+.light .daily-progress trough, .light .subject-card progressbar trough,
+.light .badge-progress trough, .light .milestone-next progressbar trough { background: #dce5d7; }
+.light .daily-progress progress, .light .subject-card progressbar progress,
+.light .badge-progress progress, .light .milestone-next progressbar progress { background: #518b67; }
+.light .brand-dialog, .light .brand-dialog toolbarview, .light .brand-dialog scrolledwindow,
+.light .brand-dialog headerbar { background: #f5f5ef; color: #203a33; }
+.light .brand-dialog preferencesgroup list, .light .brand-dialog .notes-input textview,
+.light .brand-dialog .notes-input text { background: #fffefa; color: #203a33; }

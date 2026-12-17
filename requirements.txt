@@ -1,0 +1,4 @@
+PySide6>=6.8,<7
+certifi>=2024.8.30
+tzdata>=2024.2
+keyring>=25,<27
