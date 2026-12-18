@@ -56,6 +56,20 @@ class DesktopServiceTests(unittest.TestCase):
         self.assertEqual(self.service.snapshot()['daily']['done'],1)
         self.assertEqual(json.loads((self.root/'schedule.json').read_text())['title'],self.template['title'])
 
+    def test_discard_clears_ai_candidate_and_keeps_saved_plan(self):
+        self.service.dispatch('draft_settings',dict(title='Saved timetable'))
+        self.service.dispatch('draft_save')
+        saved_bytes=self.service.store.path.read_bytes()
+        self.service.dispatch('draft_settings',dict(title='Unsaved change'))
+        self.service.candidate=self.service.draft_data()
+        result=self.service.dispatch('draft_reset')
+        self.assertEqual(result['title'],'Saved timetable')
+        self.assertFalse(self.service.snapshot()['draft_dirty'])
+        self.assertIsNone(self.service.candidate)
+        self.assertTrue(self.service.cancel_ai.is_set())
+        self.assertEqual(self.service.store.path.read_bytes(),saved_bytes)
+        with self.assertRaises(ValueError):self.service.dispatch('ai_accept')
+
     def test_weak_note_is_preserved_when_toggling_confidence(self):
         self.service.dispatch('review',dict(id='lesson',confidence='difficult',note='read textbook'))
         self.service.dispatch('review',dict(id='lesson',confidence='secure'))
