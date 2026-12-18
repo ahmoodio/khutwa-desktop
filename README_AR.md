@@ -105,10 +105,10 @@
 
 ## التشغيل والتثبيت
 
-المتطلبات: `/usr/bin/python3` وPyGObject وGTK 4 وlibadwaita و`webkitgtk-6.0` للموقع المضمّن؛ المؤقت العائم يستخدم GTK 3 وXwayland وlibX11. لا توجد مكتبات pip مطلوبة. شغّل من جلسة سطح المكتب:
+الواجهة الأساسية تستخدم Qt. شغّل من جلسة سطح المكتب بعد تثبيت Python 3.10 أو أحدث:
 
 ```sh
-/usr/bin/python3 app.py
+bash run.sh
 ```
 
 لإنشاء اختصار `Khutwa.desktop` داخل مجلد البرنامج دون نسخ الكود أو PDF إلى `.local`:
@@ -134,7 +134,9 @@
 اختبار واجهة حقيقي على جلسة رسومية، بملف حالة مؤقت منفصل:
 
 ```sh
-/usr/bin/python3 app.py --smoke-test --state-dir /tmp/khutwa-tailored-ui-test --preview-theme dark
+/usr/bin/python3 desktop_app.py --smoke-test --state-dir /tmp/khutwa-tailored-ui-test --preview-theme dark
 ```
+
+الواجهة القديمة المبنية على GTK متاحة اختياريًا عبر `bash run-gtk.sh`.
 
 الاختبارات القديمة لتوزيع الأيام تختبر نسخة الخطة السابقة المحفوظة؛ `tests/test_tailored_plan.py` يختبر مواصفات الخطة الحالية ومواعيد الامتحان والتعافي وإعادة الجدولة وحفظ السجل.
