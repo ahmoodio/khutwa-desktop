@@ -93,3 +93,12 @@ Design guidance adapted from **unslop by Damir Sokolovsky (@heydamir)**, CC BY 4
 | `design/REFERENCE-REVIEW.md` | Reference mapping, design decisions, test evidence and limitations |
 
 Browser checks passed in GitHub run 50255387316 after correcting narrow planner overflow, interrupted theme transitions and pointer dragging. All seven views passed at each tested width without page errors.
+
+## Final release verification
+
+- [Desktop build 50255387316](https://github.com/ahmoodio/khutwa-desktop/actions/runs/50255387316): success on Linux, Windows x64, macOS Apple Silicon and macOS Intel. Every packaged native UI probe reached the focus screen and all 14 daily sections.
+- Linux AppImage probe: success after extraction/mounting, with the new bundled motion asset.
+- [Native publisher 50256881579](https://github.com/ahmoodio/khutwa-desktop/actions/runs/50256881579): success.
+- All seven assets on [release v1.0.1](https://github.com/ahmoodio/khutwa-desktop/releases/tag/v1.0.1) were replaced with the verified redesign builds on 2026-12-18.
+- Browser screenshots are retained in the desktop build's `Khutwa-UI-checks` artifact. Desktop and narrow screenshots were visually inspected.
+- Existing schedules, completion records, PDFs and API key storage were not migrated or overwritten by this work.
