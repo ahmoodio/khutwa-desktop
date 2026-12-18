@@ -6,10 +6,11 @@ import os
 import sys
 import threading
 import uuid
+from datetime import datetime
 
 from qt_compat import *
 from desktop_service import DesktopService
-from portable_data import prepare_data_dir,is_ui_entry
+from portable_data import prepare_data_dir,prepare_appimage_data_dir,is_ui_entry
 from exam_resources import ARCHIVE_URL
 
 
@@ -18,6 +19,8 @@ def asset_root():return Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().par
 
 def portable_root():
     if not getattr(sys,'frozen',False):return Path(__file__).resolve().parent
+    if sys.platform.startswith('linux') and os.environ.get('APPIMAGE'):
+        return Path(os.environ['APPIMAGE']).resolve().parent/'Khutwa'
     executable=Path(sys.executable).resolve()
     if sys.platform=='darwin':
         for parent in executable.parents:
@@ -164,22 +167,23 @@ class MainWindow(QMainWindow):
         self.browser_container=QWidget();layout=QVBoxLayout(self.browser_container);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
         self.browser_topbar=QFrame();self.browser_topbar.setObjectName('browserTopbar');self.browser_topbar.setFixedHeight(72)
         controls=QHBoxLayout(self.browser_topbar);controls.setContentsMargins(28,0,28,0);controls.setSpacing(10)
-        controls.setDirection(QBoxLayout.Direction.LeftToRight)
-        breadcrumb=QHBoxLayout();breadcrumb.setDirection(QBoxLayout.Direction.LeftToRight);breadcrumb.setSpacing(10)
+        controls.setDirection(QBoxLayout.Direction.RightToLeft)
+        breadcrumb=QHBoxLayout();breadcrumb.setDirection(QBoxLayout.Direction.RightToLeft);breadcrumb.setSpacing(10)
         brand=QLabel('خُطوة');brand.setObjectName('browserBrand')
         divider=QLabel('/');divider.setObjectName('browserDivider')
         self.browser_title=QLabel('زاويتي');self.browser_title.setObjectName('browserTitle');self.browser_title.setTextFormat(Qt.TextFormat.PlainText)
         self.browser_title.setMaximumWidth(360);self.browser_title.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
         breadcrumb.addWidget(brand);breadcrumb.addWidget(divider);breadcrumb.addWidget(self.browser_title)
         controls.addLayout(breadcrumb);controls.addStretch(1)
-        nav_frame=QFrame();nav_frame.setObjectName('browserNav')
-        nav=QHBoxLayout(nav_frame);nav.setDirection(QBoxLayout.Direction.LeftToRight);nav.setContentsMargins(4,4,4,4);nav.setSpacing(2)
-        for title,callback in [('رجوع',lambda:self.browser.back()),('تقدم',lambda:self.browser.forward()),('تحديث',lambda:self.browser.reload())]:
-            button=QPushButton(title);button.setObjectName('browserAction');button.clicked.connect(callback);nav.addWidget(button)
-        archive=QPushButton('الأرشيف');archive.setObjectName('browserAction');archive.clicked.connect(lambda:self.browser.setUrl(QUrl(ARCHIVE_URL)));nav.addWidget(archive)
-        external=QPushButton('فتح خارجي');external.setObjectName('browserAction');external.clicked.connect(lambda:QDesktopServices.openUrl(self.browser.url()));nav.addWidget(external)
-        controls.addWidget(nav_frame)
-        back_to_app=QPushButton('العودة إلى خُطوة');back_to_app.setObjectName('browserPrimary');back_to_app.clicked.connect(lambda:self.show_dashboard('library'));controls.addWidget(back_to_app)
+        actions=QHBoxLayout();actions.setDirection(QBoxLayout.Direction.LeftToRight);actions.setSpacing(8)
+        self.browser_clock=QLabel(datetime.now().strftime('%H:%M'));self.browser_clock.setObjectName('browserClock');self.browser_clock.setLayoutDirection(Qt.LayoutDirection.LeftToRight);actions.addWidget(self.browser_clock)
+        self.browser_timer=QToolButton();self.browser_timer.setText('◷');self.browser_timer.setObjectName('browserIcon');self.browser_timer.setToolTip('المؤقت العائم · Ctrl+M');self.browser_timer.clicked.connect(self.toggle_floating);actions.addWidget(self.browser_timer)
+        self.browser_theme_button=QToolButton();self.browser_theme_button.setText('◐');self.browser_theme_button.setObjectName('browserIcon');self.browser_theme_button.setToolTip('تبديل المظهر');self.browser_theme_button.clicked.connect(self.toggle_browser_theme);actions.addWidget(self.browser_theme_button)
+        self.browser_home=QToolButton();self.browser_home.setText('↩');self.browser_home.setObjectName('browserIcon');self.browser_home.setToolTip('العودة إلى خُطوة');self.browser_home.clicked.connect(lambda:self.show_dashboard('library'));actions.addWidget(self.browser_home)
+        self.browser_more=QToolButton();self.browser_more.setText('⋯');self.browser_more.setObjectName('browserIcon');self.browser_more.setToolTip('خيارات المتصفح')
+        menu=QMenu(self.browser_more);menu.addAction('رجوع',lambda:self.browser.back());menu.addAction('تقدم',lambda:self.browser.forward());menu.addAction('تحديث الصفحة',lambda:self.browser.reload());menu.addSeparator();menu.addAction('فتح الأرشيف',lambda:self.browser.setUrl(QUrl(ARCHIVE_URL)));menu.addAction('فتح في المتصفح الخارجي',lambda:QDesktopServices.openUrl(self.browser.url()))
+        self.browser_more.clicked.connect(lambda:menu.exec(self.browser_more.mapToGlobal(self.browser_more.rect().bottomLeft())));actions.addWidget(self.browser_more)
+        controls.addLayout(actions)
         layout.addWidget(self.browser_topbar)
         self.browser_status=QLabel();self.browser_status.setObjectName('browserStatus');self.browser_status.setTextFormat(Qt.TextFormat.PlainText);self.browser_status.setFixedHeight(28);layout.addWidget(self.browser_status)
         self.browser=QWebEngineView()
@@ -205,6 +209,7 @@ class MainWindow(QMainWindow):
         mode='light' if theme=='light' else 'dark'
         if getattr(self,'browser_theme',None)==mode:return
         self.browser_theme=mode
+        if hasattr(self,'browser_theme_button'):self.browser_theme_button.setText('☾' if mode=='light' else '☼')
         if mode=='light':
             bg='#f6f5f1';surface='#fffefa';border='#dce2d9';text='#222e26';muted='#6a786d';accent='#2d7053';ink='#fff';raised='#edf0e9'
         else:
@@ -212,16 +217,22 @@ class MainWindow(QMainWindow):
         self.browser_container.setStyleSheet(f"""
             QWidget {{ background:{bg}; color:{text}; font-size:14px; }}
             QFrame#browserTopbar {{ background:{bg}; border-bottom:1px solid {border}; }}
-            QFrame#browserNav {{ background:{surface}; border:1px solid {border}; border-radius:12px; }}
             QLabel#browserBrand {{ color:{text}; font-size:18px; font-weight:600; }}
             QLabel#browserDivider {{ color:{muted}; font-size:15px; }}
             QLabel#browserTitle {{ color:{muted}; font-size:13px; padding-left:3px; }}
+            QLabel#browserClock {{ color:{muted}; font-family:monospace; font-size:13px; padding:0 4px; }}
             QLabel#browserStatus {{ background:{bg}; color:{muted}; padding:0 28px; font-size:12px; }}
-            QPushButton {{ min-height:36px; padding:0 13px; border:1px solid transparent; border-radius:9px; background:transparent; color:{muted}; font-weight:500; }}
-            QPushButton:hover {{ background:{raised}; border-color:{border}; color:{text}; }}
-            QPushButton#browserPrimary {{ min-height:40px; padding:0 16px; background:{accent}; border-color:{accent}; border-radius:11px; color:{ink}; font-weight:600; }}
-            QPushButton#browserPrimary:hover {{ background:{accent}; border-color:{accent}; color:{ink}; }}
+            QToolButton#browserIcon {{ min-width:38px; min-height:38px; padding:0; border:1px solid transparent; border-radius:11px; background:transparent; color:{muted}; font-size:19px; }}
+            QToolButton#browserIcon:hover {{ background:{raised}; border-color:{border}; color:{text}; }}
+            QMenu {{ background:{surface}; color:{text}; border:1px solid {border}; border-radius:12px; padding:6px; }}
+            QMenu::item {{ padding:8px 18px; border-radius:7px; }}
+            QMenu::item:selected {{ background:{raised}; color:{text}; }}
         """)
+
+    def toggle_browser_theme(self):
+        current=self.service.state.data.get('theme','dark')
+        self.service.dispatch('settings',{'theme':'light' if current!='light' else 'dark'})
+        self.tick()
 
     def open_browser(self,url=ARCHIVE_URL):
         if self.browser is None:self.build_browser()
@@ -288,6 +299,7 @@ class MainWindow(QMainWindow):
                     self.manual_notice=manual.session_id;self.notify('انتهى وقت الجلسة','سجّل ما أنجزته من المؤقت')
             data=self.service.snapshot(self.selected_day)
             self.sync_browser_theme(data['settings'].get('theme','dark'))
+            if hasattr(self,'browser_clock'):self.browser_clock.setText(datetime.now().strftime('%H:%M'))
             self.bridge.stateChanged.emit(json.dumps(data,ensure_ascii=False))
             wanted=data['settings']['floating_enabled']
             if self.floating.isVisible()!=wanted:self.floating.setVisible(wanted)
@@ -325,7 +337,11 @@ def main():
     application=QApplication(sys.argv[:1]);application.setApplicationName('Khutwa');application.setOrganizationName('Khutwa')
     root=portable_root()
     try:
-        data=prepare_data_dir(root,args.state_dir);data.mkdir(parents=True,exist_ok=True)
+        if args.state_dir:data=prepare_data_dir(root,args.state_dir)
+        elif sys.platform.startswith('linux') and os.environ.get('APPIMAGE'):
+            data=prepare_appimage_data_dir(root,Path(sys.executable).resolve().parent/'data')
+        else:data=prepare_data_dir(root)
+        data.mkdir(parents=True,exist_ok=True)
     except OSError as exc:
         QMessageBox.critical(None,'خُطوة','تعذّر حفظ بيانات التطبيق. انسخ المجلد كاملًا إلى Documents أو مجلد قابل للكتابة، ثم شغّله خارج ملف ZIP أو DMG.\n'+str(exc))
         return 1
