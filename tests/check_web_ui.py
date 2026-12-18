@@ -48,7 +48,7 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         else:route.fulfill(path=str(path))
     page.route('**/*',route_resource)
     try:
-        page.goto('http://khutwa.test/ui/index.html')
+        page.goto('http://localhost/ui/index.html')
         page.locator('#timer-clock').wait_for()
         assert page.locator('.exam-item').count()==8,'All upcoming exams are reachable'
         # Real completion, not an animation granting credit.
