@@ -51,6 +51,8 @@ def generate(data,*,api_key,instructions,model=DEFAULT_MODEL,keep_breaks=True,op
     context=generation_context(data,instructions,keep_breaks)
     system=('Create a realistic Arabic study timetable draft using only the supplied subject IDs. '
             'Keep ALL fixed events untouched; do not repeat them in output. Never overlap any events. '
+            'Use provided unit titles and topics as the study scope; do not invent a different syllabus. '
+            'When no units are supplied, use the supplied scope and user instructions. '
             'Study sessions must finish before their subject exam starts. Respect availability, rest, prayer, '
             'priority and difficulty in the instructions. Use the supplied daily budget, availability, daily priorities and prayer windows. '
             'No study or reserve during prayer windows. Leave the specified travel buffer before exams and recovery after exams. '

@@ -5,6 +5,28 @@ from build_native import zip_folder,create_dmg
 from portable_data import is_ui_entry
 
 class NativePackagingTests(unittest.TestCase):
+    def test_native_header_navigation_accepts_only_trusted_symlinked_pages(self):
+        import ast
+        from types import SimpleNamespace
+        tree=ast.parse((Path(__file__).resolve().parents[1]/'desktop_app.py').read_text())
+        cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='LocalPage')
+        method=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='acceptNavigationRequest')
+        namespace=dict(Path=Path,is_ui_entry=is_ui_entry)
+        exec(compile(ast.Module(body=[method],type_ignores=[]),'desktop_app.py','exec'),namespace)
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);resources=root/'Resources/ui';resources.mkdir(parents=True)
+            for name in ('index.html','browser-header.html','other.html'):(resources/name).write_text(name)
+            if os.name!='nt':
+                framework=root/'Frameworks';framework.mkdir();(framework/'ui').symlink_to('../Resources/ui',target_is_directory=True)
+                shell=SimpleNamespace(root=framework.resolve())
+            else:shell=SimpleNamespace(root=root/'Resources')
+            navigate=namespace['acceptNavigationRequest']
+            for name,allowed in [('index.html',True),('browser-header.html',True),('other.html',False)]:
+                url=SimpleNamespace(isLocalFile=lambda:True,toLocalFile=lambda n=name:str(resources/n))
+                self.assertEqual(navigate(shell,url,None,True),allowed)
+            remote=SimpleNamespace(isLocalFile=lambda:False)
+            self.assertFalse(navigate(shell,remote,None,True))
+
     def test_windows_installer_keeps_user_data_during_upgrade_and_uninstall(self):
         from windows_installer import installer_script
         with tempfile.TemporaryDirectory() as temporary:

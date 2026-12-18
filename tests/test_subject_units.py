@@ -49,6 +49,12 @@ class SubjectUnitsTests(unittest.TestCase):
         self.assertEqual(reloaded.draft_data()['subjects'][code]['units'],first)
         self.assertEqual(first[0]['topics'],['التركيب','النقل'])
 
+    def test_difficulty_requires_an_integer_rank(self):
+        for value in (True,2.0,'2',-1,6):
+            data=self.service.draft_data();before=deepcopy(data)
+            with self.assertRaises(PlanError):save_subject(data,'M',name='رياضيات',rank=value)
+            self.assertEqual(data,before)
+
     def test_invalid_units_are_rejected_without_partial_subject_mutation(self):
         base=self.service.draft_data()
         bad=[None,'unit',[dict(title='')],[dict(title='x',topics='not a list')],

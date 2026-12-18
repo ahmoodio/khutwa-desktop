@@ -20,5 +20,5 @@ body{display:flex;align-items:center;padding:0 24px;gap:20px;background:var(--su
 <button class="return" data-action="home"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6M16 12H4"/></svg>العودة إلى خطتي</button><div id="loading"></div>
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script><script>
 function update(s){if(typeof s==='string')s=JSON.parse(s);document.documentElement.dataset.theme=s.theme==='light'?'light':'dark';document.getElementById('title').textContent=s.title||'وزارة التربية والتعليم';document.body.classList.toggle('busy',!!s.loading)}
-new QWebChannel(qt.webChannelTransport,c=>{const header=c.objects.header;header.stateChanged.connect(update);header.state(update);document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>header.action(b.dataset.action)))});
+new QWebChannel(qt.webChannelTransport,c=>{const header=c.objects.header;header.stateChanged.connect(update);header.state(update);document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>header.action(b.dataset.action)));window.khutwaHeaderReady=true;});
 </script></body></html>

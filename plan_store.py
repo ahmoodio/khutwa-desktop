@@ -33,7 +33,7 @@ def save_subject(data,code,*,name,priority='standard',rank=None,scope='',writing
     except CurriculumError as exc:raise PlanError(str(exc)) from exc
     if any(key!=code and not info.get('archived') and info['name'].strip().casefold()==name.strip().casefold()
            for key,info in data['subjects'].items()):raise PlanError('توجد مادة بهذا الاسم بالفعل.')
-    if priority not in ('high','standard') or (rank is not None and (isinstance(rank,bool) or rank not in (1,2,3,4,5))):raise PlanError('الأولوية أو رتبة الصعوبة غير صالحة.')
+    if priority not in ('high','standard') or (rank is not None and (not isinstance(rank,int) or isinstance(rank,bool) or rank not in (1,2,3,4,5))):raise PlanError('الأولوية أو رتبة الصعوبة غير صالحة.')
     code=code or 'subject-'+uuid.uuid4().hex[:12]
     if code=='R':raise PlanError('لا يمكن تعديل مادة الاحتياط.')
     old=data['subjects'].get(code,{})
