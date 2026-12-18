@@ -90,12 +90,13 @@ class DesktopService:
         try:
             result=generate(base,api_key=key,instructions=args.get('instructions',''),model=model,keep_breaks=args.get('keep_breaks',True))
             candidate=draft_from_response(base,result,self.store,args.get('keep_breaks',True))
-            if self.cancel_ai.is_set():raise GeminiError('أُلغيت المسودة؛ لم تتغير خطتك.')
             note=''
             if args.get('remember'):
                 try:remember_key(self.data,key)
                 except Exception:note='بقي المفتاح في ذاكرة الجلسة؛ خزنة النظام غير متاحة.'
-            with self.lock:self.candidate=candidate
+            with self.lock:
+                if self.cancel_ai.is_set():raise GeminiError('أُلغيت المسودة؛ لم تتغير خطتك.')
+                self.candidate=candidate
             return dict(summary=result.get('summary',''),note=note,events=candidate['events'],subjects=candidate['subjects'])
         finally:
             with self.lock:self.ai_busy=False
@@ -132,7 +133,11 @@ class DesktopService:
                 if args.get('theme') in ('system','light','dark'):self.state.data['theme']=args['theme']
                 self.state.save();return True
             if command=='draft_get':return self.draft_data()
-            if command=='draft_reset':self.draft=None;self.dirty=False;return self.draft_data()
+            if command=='draft_reset':
+                saved=self.store.read()
+                self.cancel_ai.set();self.candidate=None
+                self.draft=saved;self.dirty=False
+                return self.draft_data()
             if command=='draft_settings':
                 self.draft_data()
                 for key in ('title','student_label','start_date','end_date'):
