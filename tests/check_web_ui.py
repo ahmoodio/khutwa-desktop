@@ -107,6 +107,7 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         first.locator('input').check();first.locator('[data-priority-move="down"]').click()
         assert page.locator('.priority-choice').nth(1).get_attribute('data-code')==first_code
         rows=page.locator('.priority-choice')
+        page.wait_for_timeout(350)
         rows.nth(1).locator('[data-drag-priority]').drag_to(rows.nth(0))
         assert rows.nth(0).get_attribute('data-code')==first_code
         page.locator('#day-form button[type="submit"]').click();expect(page.locator('#modal')).not_to_be_visible()

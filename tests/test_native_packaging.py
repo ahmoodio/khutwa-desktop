@@ -8,7 +8,7 @@ class NativePackagingTests(unittest.TestCase):
     def test_native_header_navigation_accepts_only_trusted_symlinked_pages(self):
         import ast
         from types import SimpleNamespace
-        tree=ast.parse((Path(__file__).resolve().parents[1]/'desktop_app.py').read_text())
+        tree=ast.parse((Path(__file__).resolve().parents[1]/'desktop_app.py').read_text(encoding='utf-8'))
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='LocalPage')
         method=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='acceptNavigationRequest')
         namespace=dict(Path=Path,is_ui_entry=is_ui_entry)

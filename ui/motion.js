@@ -61,7 +61,9 @@ async function collapse(node){
  removedLayout=new Map([...document.querySelectorAll('[data-motion-key]')].map(n=>[n.dataset.motionKey,n.getBoundingClientRect()]));
  await wait(node.animate([{opacity:1,transform:'scaleY(1)'},{opacity:0,transform:'scaleY(.2)'}],{duration:180,easing}));
 }
+function settle(container){for(const node of container.children)for(const animation of node.getAnimations()){try{animation.finish();}catch(error){}}}
 function reflow(container,change){
+ settle(container);
  const before=new Map([...container.children].map(n=>[n,n.getBoundingClientRect()]));
  change();if(reduced())return;
  for(const [node,rect] of before){const after=node.getBoundingClientRect(),dy=rect.top-after.top;if(dy)node.animate({transform:[`translateY(${dy}px)`,'none']},{duration:260,easing});}
@@ -77,7 +79,8 @@ document.addEventListener('dragstart',event=>{if(event.target.closest('[data-dra
 document.addEventListener('pointerdown',event=>{
  const handle=event.target.closest('[data-drag-priority]');if(!handle||event.button!==0)return;
  event.preventDefault();handle.setPointerCapture(event.pointerId);
- priorityGesture={handle,row:handle.closest('.priority-choice'),y:event.clientY,target:null};
+ const row=handle.closest('.priority-choice');settle(row.parentElement);
+ priorityGesture={handle,row,y:event.clientY,target:null};
 });
 document.addEventListener('pointermove',event=>{
  if(!priorityGesture)return;
