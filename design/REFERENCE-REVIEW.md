@@ -16,7 +16,7 @@ These are design criticisms in a general reference video, not demonstrations of 
 
 | Reference observation | Khutwa comparison and treatment |
 | --- | --- |
-| Arrows on every button | Keep directional and external-link icons only where meaningful; mirror next/back SVGs for Arabic |
+| Arrows on every button | Keep directional and external-link icons only where meaningful; use Arabic-aware next/back directions |
 | Dots between words | Remove decorative sidebar/browser dots; retain useful date and metadata punctuation |
 | Overusing eyebrow labels | Keep the timer's functional session state; remove ornamental header treatment |
 | Cream backgrounds | Neutral white light theme, preserving green brand accent |
@@ -46,7 +46,7 @@ Timings below identify approximate demonstration windows, not a claim that the s
 | 0–4s | Dark-mode wipe | 420ms circular View Transition from the theme button; immediate fallback and reduced-motion support |
 | 4–9s | Number odometer | Per-digit rolling only when backend completion, remaining-minute or streak counts change |
 | 9–13s | Text decode | Not applied to readable Arabic or instructions; scrambling study text would reduce legibility |
-| 13–18s | Drag lift | Daily priority choices lift and reorder; arrow buttons and Alt+Up/Down provide alternatives; selected order persists in the draft |
+| 13–18s | Drag lift | Daily priority choices lift and reorder using mouse/touch pointer gestures; arrow buttons and Alt+Up/Down provide alternatives; selected order persists in the draft |
 | 18–22s | Avatar fan-out | Adapt to actual subject shortcuts; no fictional people or collaboration features |
 | 22–26s | Toast stack | Bounded stack of up to three real notifications with independent dismissal |
 | 26–30s | Swipe actions | Horizontal touch swipe reveals real review/details buttons; explicit options button and keyboard access remain |

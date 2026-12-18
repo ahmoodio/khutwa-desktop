@@ -72,11 +72,32 @@ function reorder(row,direction){
  reflow(list,()=>direction==='up'?list.insertBefore(row,other):list.insertBefore(other,row));
  row.querySelector(`[data-priority-move="${direction}"]`)?.focus();
 }
-let dragged=null;
-document.addEventListener('dragstart',event=>{const handle=event.target.closest('[data-drag-priority]');if(!handle)return;dragged=handle.closest('.priority-choice');dragged.classList.add('dragging');event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',dragged.dataset.code);});
-document.addEventListener('dragover',event=>{const target=event.target.closest('.priority-choice');if(dragged&&target&&target.parentElement===dragged.parentElement){event.preventDefault();event.dataTransfer.dropEffect='move';}});
-document.addEventListener('drop',event=>{const target=event.target.closest('.priority-choice');if(!dragged||!target||target.parentElement!==dragged.parentElement)return;event.preventDefault();const row=dragged;reflow(target.parentElement,()=>target.parentElement.insertBefore(row,target));row.classList.remove('dragging');dragged=null;});
-document.addEventListener('dragend',()=>{dragged?.classList.remove('dragging');dragged=null;});
+let priorityGesture=null;
+document.addEventListener('dragstart',event=>{if(event.target.closest('[data-drag-priority]'))event.preventDefault();});
+document.addEventListener('pointerdown',event=>{
+ const handle=event.target.closest('[data-drag-priority]');if(!handle||event.button!==0)return;
+ event.preventDefault();handle.setPointerCapture(event.pointerId);
+ priorityGesture={handle,row:handle.closest('.priority-choice'),y:event.clientY,target:null};
+});
+document.addEventListener('pointermove',event=>{
+ if(!priorityGesture)return;
+ const g=priorityGesture;if(Math.abs(event.clientY-g.y)<6&&!g.target)return;
+ g.row.classList.add('dragging');
+ const rows=[...g.row.parentElement.children].filter(n=>n!==g.row);
+ let target=null,distance=Infinity;
+ for(const row of rows){const box=row.getBoundingClientRect(),d=Math.abs(event.clientY-(box.top+box.bottom)/2);if(d<distance){target=row;distance=d;}}
+ g.target?.classList.remove('drop-target');g.target=target;target?.classList.add('drop-target');
+});
+function finishPriority(cancel=false){
+ const g=priorityGesture;if(!g)return;priorityGesture=null;
+ g.row.classList.remove('dragging');g.target?.classList.remove('drop-target');
+ if(cancel||!g.target)return;
+ const list=g.row.parentElement,rows=[...list.children];
+ reflow(list,()=>rows.indexOf(g.row)<rows.indexOf(g.target)?list.insertBefore(g.row,g.target.nextSibling):list.insertBefore(g.row,g.target));
+ g.handle.focus({preventScroll:true});
+}
+document.addEventListener('pointerup',()=>finishPriority());
+document.addEventListener('pointercancel',()=>finishPriority(true));
 document.addEventListener('click',event=>{const move=event.target.closest('[data-priority-move]');if(move)reorder(move.closest('.priority-choice'),move.dataset.priorityMove);});
 document.addEventListener('keydown',event=>{if(!event.altKey||!['ArrowUp','ArrowDown'].includes(event.key))return;const row=event.target.closest('.priority-choice');if(row){event.preventDefault();reorder(row,event.key==='ArrowUp'?'up':'down');}});
 let gesture=null;

@@ -36,7 +36,7 @@ button{border-radius:8px;transition:background 160ms var(--ease),border-color 16
 button:active:not(:disabled){transform:scale(.98)}
 .icon{width:18px;height:18px;stroke-width:1.5}
 .icon-button{min-width:40px;min-height:40px!important}
-.icon-directional{transform:scaleX(-1)}
+.icon-directional{transform:none}
 .tag{background:transparent!important;border:0!important;padding:0;font-size:13px;border-radius:0;color:var(--secondary)}
 .tag.high,.tag.exam{color:var(--accent)}
 .card-tags,.subject-heading{gap:16px}
@@ -131,3 +131,5 @@ dialog form{display:flex;flex-direction:column;min-height:0}
 .form-actions{flex-wrap:wrap}
 .timeline-row>div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:640px){.editor-settings{padding:16px}.editor-settings .form-actions button{flex:1 1 110px;min-width:0}.day-summary{flex-wrap:wrap}.toolbar>*{min-width:0}.toolbar .filters{width:100%}}
+
+.priority-choice.drop-target{outline:2px solid var(--accent);outline-offset:1px}
