@@ -13,7 +13,8 @@ from urllib.parse import urlparse,unquote
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from desktop_service import DesktopService
 from core import ZONE
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
+import re
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'ui-checks';OUT.mkdir(exist_ok=True)
@@ -55,19 +56,19 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         # Real completion, not an animation granting credit.
         checkbox=page.locator('[data-complete]').first
         identity=checkbox.get_attribute('data-complete');checkbox.check()
-        page.wait_for_function('(id)=>document.querySelector(`[data-complete="${id}"]`)?.closest(".task-row").classList.contains("complete")',arg=identity)
+        expect(page.locator(f'[data-task-id="{identity}"]')).to_have_class(re.compile(r"\bcomplete\b"))
         assert identity in service.state.completed
         # Theme wipe and persisted theme.
-        page.locator('#theme-button').click();page.wait_for_function("document.documentElement.dataset.theme==='light'")
+        page.locator('#theme-button').click();expect(page.locator("html")).to_have_attribute("data-theme","light")
         assert service.state.data['theme']=='light'
         page.screenshot(path=str(OUT/'focus-light.png'),full_page=True,animations='disabled')
-        page.locator('#theme-button').click();page.wait_for_function("document.documentElement.dataset.theme==='dark'")
+        page.locator('#theme-button').click();expect(page.locator("html")).to_have_attribute("data-theme","dark")
         # Every view, keyboard focus, overflow across three viewport sizes.
         for width in (1320,768,390):
             page.set_viewport_size({'width':width,'height':900})
             for name in ('plan','subjects','gemini','library','progress','settings','focus'):
                 page.locator(f'[data-page="{name}"]').click()
-                page.wait_for_function('(name)=>document.querySelector(`#page-label`).textContent===name',arg={'plan':'خطة المذاكرة','subjects':'المواد','gemini':'توليد جدول','library':'ملفات الاختبارات الماضية','progress':'إنجازي','settings':'الإعدادات','focus':'التركيز'}[name])
+                expect(page.locator('#page-label')).to_have_text({'plan':'خطة المذاكرة','subjects':'المواد','gemini':'توليد جدول','library':'ملفات الاختبارات الماضية','progress':'إنجازي','settings':'الإعدادات','focus':'التركيز'}[name])
                 page.wait_for_timeout(100)
                 overflow=page.evaluate('document.documentElement.scrollWidth>innerWidth+1')
                 assert not overflow,f'{name} overflows at {width}px'
@@ -96,7 +97,7 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         rows=page.locator('.priority-choice')
         rows.nth(1).locator('[data-drag-priority]').drag_to(rows.nth(0))
         assert rows.nth(0).get_attribute('data-code')==first_code
-        page.locator('#day-form button[type="submit"]').click();page.wait_for_function('!document.querySelector("#modal").open')
+        page.locator('#day-form button[type="submit"]').click();expect(page.locator('#modal')).not_to_be_visible()
         assert service.dirty
         page.locator('[data-action="draft-reset"]').click()
         page.wait_for_timeout(150)
@@ -106,7 +107,7 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         page.locator('[data-page="gemini"]').click();page.locator('#ai-form').wait_for()
         page.locator('#ai-form [name="key"]').fill('test-key')
         page.locator('#ai-form button[type="submit"]').click()
-        page.wait_for_function('document.querySelector("#ai-status")?.textContent.includes("اختبار")')
+        expect(page.locator('#ai-status')).to_contain_text('اختبار')
         assert page.locator('#ai-form button[type="submit"]').is_enabled()
         assert service.store.current_path().read_bytes()==original
         # Real delete collapse followed by discard restores the schedule.
