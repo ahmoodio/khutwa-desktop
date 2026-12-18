@@ -71,6 +71,8 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
                 expect(page.locator('#page-label')).to_have_text({'plan':'خطة المذاكرة','subjects':'المواد','gemini':'توليد جدول','library':'ملفات الاختبارات الماضية','progress':'إنجازي','settings':'الإعدادات','focus':'التركيز'}[name])
                 page.wait_for_timeout(100)
                 overflow=page.evaluate('document.documentElement.scrollWidth>innerWidth+1')
+                if overflow:
+                    print('OVERFLOW:',page.evaluate("[...document.querySelectorAll('body *')].map(n=>({tag:n.tagName,cls:n.className,x:n.getBoundingClientRect().x,width:n.getBoundingClientRect().width})).filter(n=>n.x<-.5||n.x+n.width>innerWidth+.5).slice(0,20)"),flush=True)
                 assert not overflow,f'{name} overflows at {width}px'
             if width==390:
                 options=page.locator('.task-options').first

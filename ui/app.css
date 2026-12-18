@@ -127,3 +127,7 @@ dialog form{display:flex;flex-direction:column;min-height:0}
 @media(max-width:640px){.task-options{display:block;grid-column:2;justify-self:start;font-size:13px;background:transparent;border:0;color:var(--secondary);padding:4px 0}.task-row .task-actions{display:none}.task-row.swipe-open .task-actions{display:flex;transform:none}.task-row.swipe-open .task-actions .icon-button{background:var(--surface);border:1px solid var(--border)}}
 
 .loading-skeleton{display:grid;gap:16px;margin-block-start:24px;max-width:680px}.loading-skeleton span{height:24px;background:var(--raised);border-radius:6px}.loading-skeleton span:first-child{height:160px}.loading-skeleton span:last-child{width:60%}
+/* Planner controls wrap independently of the daily timeline at narrow widths. */
+.form-actions{flex-wrap:wrap}
+.timeline-row>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){.editor-settings{padding:16px}.editor-settings .form-actions button{flex:1 1 110px;min-width:0}.day-summary{flex-wrap:wrap}.toolbar>*{min-width:0}.toolbar .filters{width:100%}}
