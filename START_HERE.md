@@ -1,8 +1,8 @@
 # Start Khutwa
 
-The new desktop interface supports Linux, Windows and macOS source launchers.
+The desktop interface supports Linux, Windows and macOS. The public GitHub release includes a Linux x86_64 AppImage, Windows ZIP, and macOS ZIP/DMG packages.
 
-- Linux: `bash run.sh`
+- Linux source: `bash run.sh`; for an AppImage, make `Khutwa-Linux-x86_64.AppImage` executable and open it. If FUSE is missing, run `./Khutwa-Linux-x86_64.AppImage --appimage-extract-and-run`.
 - Windows: install Python 3.12, then double-click `Start-Windows.bat`
 - macOS: install Python 3.12, then open `Start-macOS.command`
 
