@@ -75,6 +75,21 @@ Local: 227 Python tests passed after restoring historical test fixtures to the t
 
 CI browser check: `tests/check_web_ui.py` uses the real DesktopService in a temporary profile; only the Qt transport is substituted. It checks seven views at 1320, 768 and 390 pixels, overflow, real completion, theme persistence, daily priorities, draft discard, deletion/restore, simulated Gemini transport failure, reduced motion, and page errors. It saves screenshots. No production API key or user profile is used. The GitHub workflow gates AppImage publication on these checks and the existing packaged native UI checks.
 
-Limitations: this session blocks local Chromium and native display access, so browser/native checks execute in GitHub CI. No live Gemini request or live Ministry PDF download is performed by the automated UI test. Windows/macOS source remains compatible, but the updated Linux release is the publication target. Generic avatars and text scrambling are deliberately not added as study features.
+Limitations: this session blocks local Chromium and native display access, so browser/native checks execute in GitHub CI. No live Gemini request or live Ministry PDF download is performed by the automated UI test. Windows and macOS artifacts are built and launch-checked on their own runners; publication follows only after the complete desktop build succeeds. Generic avatars and text scrambling are deliberately not added as study features.
 
 Design guidance adapted from **unslop by Damir Sokolovsky (@heydamir)**, CC BY 4.0: https://heydamir.design/unslop
+
+## Modified files and components
+
+| Files | Components changed |
+| --- | --- |
+| `ui/app.css`, `ui/index.html` | Neutral surfaces, Arabic layout, responsive planner, modal sheets, loading state, focus and checkbox styles |
+| `ui/app.js`, `ui/motion.js` | Theme wipe, rolling counts, notifications, priority drag, touch actions, subject shortcuts, exam carousel, animated deletion, navigation and form recovery |
+| `ui/browser-header.html` | Match simplified app surfaces and readable Arabic captions |
+| `daily_planner.py` | Validate and persist manual priority ordering; preserve partial day settings |
+| `desktop_app.py` | Verify the new motion asset is bundled; retain Linux rendering fix |
+| `tests/test_daily_planner.py`, `tests/check_desktop_ui.cjs`, `tests/check_web_ui.py` | Planner regressions, template contract, real-backend browser checks and screenshots |
+| `.github/workflows/build-desktop.yml`, `.github/workflows/publish-release.yml` | Gate publication on browser and native checks; update platform downloads from verified builds |
+| `design/REFERENCE-REVIEW.md` | Reference mapping, design decisions, test evidence and limitations |
+
+Browser checks passed in GitHub run 50255387316 after correcting narrow planner overflow, interrupted theme transitions and pointer dragging. All seven views passed at each tested width without page errors.
