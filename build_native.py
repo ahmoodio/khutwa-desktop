@@ -45,6 +45,52 @@ def create_dmg(release,destination):
             subprocess.check_call(['hdiutil','create','-ov','-volname','Khutwa','-format','UDZO','-srcfolder',str(staging),str(destination)],timeout=600)
 
 
+def with_display(command,env):
+    if sys.platform.startswith('linux') and not env.get('DISPLAY') and shutil.which('xvfb-run'):
+        return ['xvfb-run','-a',*command]
+    return command
+
+
+def create_appimage(release,destination):
+    tool=os.environ.get('APPIMAGETOOL') or shutil.which('appimagetool')
+    if not tool:
+        print('appimagetool is unavailable; keeping the portable Linux ZIP only.')
+        return False
+    appdir=ROOT/'release'/'AppDir'
+    if appdir.exists():shutil.rmtree(appdir)
+    library=appdir/'usr/lib/khutwa'
+    library.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copytree(release,library,symlinks=True)
+    icon=ROOT/'brand/assets/khutwa-icon-128.png'
+    shutil.copy2(icon,appdir/'khutwa.png')
+    applications=appdir/'usr/share/applications';applications.mkdir(parents=True,exist_ok=True)
+    icons=appdir/'usr/share/icons/hicolor/128x128/apps';icons.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(icon,icons/'khutwa.png')
+    desktop='''[Desktop Entry]\nType=Application\nName=Khutwa\nComment=Arabic study planner\nExec=Khutwa %U\nIcon=khutwa\nTerminal=false\nCategories=Education;Utility;\nStartupNotify=true\n'''
+    (appdir/'khutwa.desktop').write_text(desktop,encoding='utf-8')
+    shutil.copy2(appdir/'khutwa.desktop',applications/'khutwa.desktop')
+    binary=appdir/'usr/bin';binary.mkdir(parents=True,exist_ok=True)
+    (binary/'Khutwa').symlink_to('../lib/khutwa/Khutwa')
+    launcher=appdir/'AppRun'
+    launcher.write_text('#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/Khutwa" "$@"\n',encoding='utf-8')
+    launcher.chmod(0o755)
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    env=dict(os.environ,ARCH='x86_64',APPIMAGE_EXTRACT_AND_RUN='1')
+    subprocess.check_call([tool,str(appdir),str(destination)],cwd=ROOT,env=env,timeout=600)
+    subprocess.check_call([str(destination),'--check'],cwd=destination.parent,env=env,timeout=90)
+    with tempfile.TemporaryDirectory(prefix='khutwa-appimage-ui-') as temporary:
+        run_env=dict(env,QTWEBENGINE_CHROMIUM_FLAGS='--disable-gpu')
+        command=with_display([str(destination),'--smoke-test','--state-dir',temporary],run_env)
+        result=subprocess.run(command,cwd=destination.parent,env=run_env,timeout=90)
+        report=Path(temporary)/'smoke-test.json'
+        details=report.read_text(encoding='utf-8') if report.exists() else 'The AppImage did not initialize.'
+        print('AppImage UI check:',details,flush=True)
+        if result.returncode or not report.exists() or not json.loads(details).get('success'):
+            raise RuntimeError('The Linux AppImage did not render the focus/daily UI.')
+    print(destination,flush=True)
+    return True
+
+
 def main():
     subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean',str(ROOT/'packaging/khutwa.spec')],cwd=ROOT,timeout=900)
     platform={'win32':'Windows','darwin':'macOS'}.get(sys.platform,'Linux')
@@ -62,7 +108,8 @@ def main():
     subprocess.check_call([str(executable),'--check'],cwd=release,timeout=60)
     with tempfile.TemporaryDirectory(prefix='khutwa-native-ui-') as temporary:
         env=dict(os.environ,QTWEBENGINE_CHROMIUM_FLAGS='--disable-gpu')
-        result=subprocess.run([str(executable),'--smoke-test','--state-dir',temporary],cwd=release,env=env,timeout=60)
+        command=with_display([str(executable),'--smoke-test','--state-dir',temporary],env)
+        result=subprocess.run(command,cwd=release,env=env,timeout=60)
         report=Path(temporary)/'smoke-test.json'
         details=report.read_text(encoding='utf-8') if report.exists() else 'The native app did not initialize.'
         print('Native UI check:',details,flush=True)
@@ -76,5 +123,7 @@ def main():
     archive=release.with_suffix('.zip');zip_folder(release,archive);print(archive)
     if sys.platform=='darwin':
         image=release.with_suffix('.dmg');create_dmg(release,image);print(image)
+    elif sys.platform.startswith('linux'):
+        image=ROOT/'release'/'Khutwa-Linux-x86_64.AppImage';create_appimage(release,image)
 
 if __name__=='__main__':main()
