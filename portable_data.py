@@ -47,6 +47,25 @@ def prepare_data_dir(app_root, override=None, *, legacy=None):
     return target
 
 
+def prepare_appimage_data_dir(app_root, distribution_data):
+    """Initialize writable data beside an AppImage without importing old profiles."""
+    target=Path(app_root).resolve()/'data'
+    source=Path(distribution_data).resolve()
+    target.mkdir(parents=True,exist_ok=True)
+    if source.is_dir():
+        for incoming in source.rglob('*'):
+            if not incoming.is_file():continue
+            destination=target/incoming.relative_to(source)
+            if destination.exists():continue
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(incoming,destination)
+    marker=target/'portable-storage.json'
+    if not marker.exists():
+        marker.write_text(json.dumps({'mode':'portable','imported_files':0,
+                                     'fresh_distribution':True},indent=2)+'\n')
+    return target
+
+
 def is_ui_entry(root,filename):
     """Compare canonical paths, including PyInstaller macOS resource symlinks."""
     return Path(filename).resolve()==(Path(root)/'ui/index.html').resolve()
