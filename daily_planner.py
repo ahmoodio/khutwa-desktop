@@ -34,18 +34,19 @@ def day_info(data,day):
     upcoming=[x for x in exams if x['start'][:10]>day.isoformat()]
     priorities=[]
     manual=override.get('priorities',[])
+    if not isinstance(manual,list) or any(not isinstance(c,str) or c not in data['subjects'] or data['subjects'][c].get('archived') or c=='R' for c in manual):raise PlanError('أولوية يومية غير صالحة')
     for exam in upcoming:
         code=exam['subject'];subject=data['subjects'][code]
         if subject.get('archived'):continue
         days=(date.fromisoformat(exam['start'][:10])-day).days
         rank=subject.get('hardness_rank') or 6
         weight=(1.7 if subject.get('priority')=='high' else .75)*(1+(6-rank)*.12)/(days+.5)**1.4
-        if code in manual:weight*=2
+        if code in manual:weight*=2+(len(manual)-manual.index(code))*.15
         priorities.append(dict(subject=code,name=subject['name'],days=days,exam=exam['start'],rank=subject.get('hardness_rank'),
                                high=subject.get('priority')=='high',manual=code in manual,weight=weight,
                                writing_only=subject.get('study_mode')=='writing_only',
                                reason='امتحان غدًا' if days==1 else 'امتحان بعد '+str(days)+' أيام'))
-    priorities.sort(key=lambda x:(x['days'],not x['manual'],not x['high'],x['rank'] or 99))
+    priorities.sort(key=lambda x:(x['days'],not x['manual'],manual.index(x['subject']) if x['manual'] else 999,not x['high'],x['rank'] or 99))
     weekend=day.weekday() in (4,5)
     recovery_weekend=weekend and bool(exams) and day.isoformat()>=exams[0]['start'][:10]
     budget=cfg['exam_minutes'] if today else cfg['weekend_minutes'] if recovery_weekend else cfg['daily_minutes']
@@ -77,7 +78,7 @@ def update_day(data,value,changes):
     if not data['start_date']<=value<=data['end_date']:raise PlanError('اليوم خارج فترة الخطة')
     candidate=deepcopy(data);cfg=settings(candidate)
     override={k:v for k,v in changes.items() if k in ('start','end','minutes','rest','note','priorities','prayers')}
-    cfg['days'][value]=override;candidate['planning']=cfg;day_info(candidate,day)
+    cfg['days'][value]={**cfg['days'].get(value,{}),**override};candidate['planning']=cfg;day_info(candidate,day)
     data['planning']=cfg
 
 

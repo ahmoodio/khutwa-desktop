@@ -88,6 +88,29 @@ class DailyPlannerTests(unittest.TestCase):
         self.assertTrue(any(e['pages'] for e in doc['events'] if e['kind']=='study'))
         validate_prayer_conflicts(doc)
 
+    def test_manual_priority_order_is_saved_and_breaks_same_day_ties(self):
+        self.data['events'].append(dict(id='english-exam',kind='exam',subject='E',title='Writing',pages='',target='',
+          start='2027-01-12T11:00:00+04:00',end='2027-01-12T12:00:00+04:00'))
+        update_day(self.data,'2027-01-10',dict(priorities=['E','M'],note='Keep this note'))
+        result=day_info(self.data,date(2027,1,10))
+        self.assertEqual([x['subject'] for x in result['priorities']],['E','M'])
+        update_day(self.data,'2027-01-10',dict(priorities=['M','E']))
+        self.assertEqual(day_info(self.data,date(2027,1,10))['note'],'Keep this note')
+        self.store.save(self.data)
+        self.assertEqual(self.store.read()['planning']['days']['2027-01-10']['priorities'],['M','E'])
+
+    def test_manual_priority_does_not_override_nearest_exam(self):
+        self.data['events'].append(dict(id='english-exam',kind='exam',subject='E',title='Writing',pages='',target='',
+          start='2027-01-11T08:00:00+04:00',end='2027-01-11T10:00:00+04:00'))
+        update_day(self.data,'2027-01-10',dict(priorities=['M','E']))
+        self.assertEqual(day_info(self.data,date(2027,1,10))['priorities'][0]['subject'],'E')
+
+    def test_malformed_manual_priorities_fail_without_mutation(self):
+        before=deepcopy(self.data)
+        for values in ('M',{'M':1},[[]],['unknown']):
+            with self.assertRaises(PlanError):update_day(self.data,'2027-01-10',dict(priorities=values))
+            self.assertEqual(self.data,before)
+
     def test_moved_exam_changes_daily_priority(self):
         self.data['events'].append(dict(id='english-exam',kind='exam',subject='E',title='Writing',pages='',target='',
           start='2027-01-11T08:00:00+04:00',end='2027-01-11T10:00:00+04:00'))

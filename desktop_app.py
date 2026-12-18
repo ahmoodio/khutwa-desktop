@@ -341,7 +341,7 @@ def main():
     args=parser.parse_args()
     if args.check:
         root=asset_root()
-        for name in ('schedule.json','ui/index.html','ui/app.js','ui/app.css','ui/browser-header.html'):
+        for name in ('schedule.json','ui/index.html','ui/app.js','ui/app.css','ui/browser-header.html','ui/motion.js'):
             if not (root/name).is_file():raise RuntimeError('Missing bundled asset: '+name)
         print('Desktop dependencies and assets available:',BINDING);return 0
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts,True)

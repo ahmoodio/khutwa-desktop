@@ -6,7 +6,7 @@ assert.equal(F.esc('<b>"&'), '&lt;b&gt;&quot;&amp;');
 assert.equal(F.percent(2),100);assert.equal(F.percent(-1),0);
 assert.equal(F.digits('١٢:٣٤'),'12:34');
 const node=()=>({innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},setAttribute(){},showModal(){},querySelector(){return node();}});
-const context={window:{KhutwaFormat:F},document:{querySelector:node,addEventListener(){}},Intl,Date,Map,URLSearchParams,location:{search:''},console};
+const context={window:{KhutwaFormat:F},document:{querySelector:node,addEventListener(){}},Intl,Date,Map,URLSearchParams,matchMedia:()=>({matches:false,addEventListener(){}}),location:{search:''},console};
 vm.createContext(context);
 let source=fs.readFileSync(path.join(root,'ui/app.js'),'utf8');
 source=source.slice(0,source.lastIndexOf("if(new URLSearchParams(location.search).has('preview'))"))+"window.testUI={S,focus,plan,subjects,gemini,library,progress,settings,subjectForm,eventForm,details,planningForm,dayForm};})();";
