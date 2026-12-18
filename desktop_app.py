@@ -7,6 +7,21 @@ import sys
 import threading
 import uuid
 
+# Qt WebEngine's GPU thread can abort on some Linux/Wayland drivers.
+# Select software rendering before importing Qt; set KHUTWA_ENABLE_GPU=1
+# before launch to explicitly opt back into accelerated rendering.
+def configure_linux_graphics():
+    if not sys.platform.startswith('linux') or os.environ.get('KHUTWA_ENABLE_GPU')=='1':
+        return
+    flags=os.environ.get('QTWEBENGINE_CHROMIUM_FLAGS','').split()
+    if '--disable-gpu' not in flags:flags.append('--disable-gpu')
+    os.environ['QTWEBENGINE_CHROMIUM_FLAGS']=' '.join(flags)
+    os.environ.setdefault('QT_QUICK_BACKEND','software')
+    os.environ.setdefault('QT_OPENGL','software')
+
+
+configure_linux_graphics()
+
 from qt_compat import *
 from desktop_service import DesktopService
 from portable_data import prepare_data_dir,prepare_appimage_data_dir,is_ui_entry
