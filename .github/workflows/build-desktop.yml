@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     strategy:
@@ -55,3 +58,18 @@ jobs:
             release/*.zip
             release/*.dmg
             release/*.AppImage
+      - name: Publish updated AppImage to latest release
+        if: >-
+          matrix.package == 'Linux-x86_64' &&
+          github.ref == 'refs/heads/main' &&
+          contains(github.event.head_commit.message, '[publish-appimage]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/Khutwa-Linux-x86_64.AppImage
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release upload "$tag" release/Khutwa-Linux-x86_64.AppImage release/Khutwa-Linux.zip --clobber
+          gh release view "$tag" --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size, updatedAt}]}'
