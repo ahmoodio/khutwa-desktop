@@ -11,6 +11,7 @@ import tempfile
 import uuid
 import re
 from core import Schedule
+from subject_units import ensure_catalog,normalize_units,clean_text,CurriculumError,merge_unit_additions
 
 
 class PlanError(ValueError):pass
@@ -26,16 +27,21 @@ def archive_event(data,event_id):
         data['retired_work_ids']=sorted(set(data.get('retired_work_ids',[]))|{event_id})
 
 
-def save_subject(data,code,*,name,priority='standard',rank=None,scope='',writing_only=False):
-    if not name.strip():raise PlanError('اكتب اسم المادة.')
+def save_subject(data,code,*,name,priority='standard',rank=None,scope='',writing_only=False,units=None,archived=None):
+    try:
+        name=clean_text(name,'اسم المادة',160,required=True);scope=clean_text(scope,'وصف المادة',4000)
+    except CurriculumError as exc:raise PlanError(str(exc)) from exc
     if any(key!=code and not info.get('archived') and info['name'].strip().casefold()==name.strip().casefold()
            for key,info in data['subjects'].items()):raise PlanError('توجد مادة بهذا الاسم بالفعل.')
-    if priority not in ('high','standard') or rank not in (None,1,2,3,4,5):raise PlanError('الأولوية أو رتبة الصعوبة غير صالحة.')
+    if priority not in ('high','standard') or (rank is not None and (isinstance(rank,bool) or rank not in (1,2,3,4,5))):raise PlanError('الأولوية أو رتبة الصعوبة غير صالحة.')
     code=code or 'subject-'+uuid.uuid4().hex[:12]
     if code=='R':raise PlanError('لا يمكن تعديل مادة الاحتياط.')
     old=data['subjects'].get(code,{})
+    if archived is not None and not isinstance(archived,bool):raise PlanError('حالة الأرشفة غير صالحة')
+    try:normalized=normalize_units(units,old.get('units',[])) if units is not None else deepcopy(old.get('units',[]))
+    except CurriculumError as exc:raise PlanError(str(exc)) from exc
     data['subjects'][code]={**old,'name':name.strip(),'priority':priority,'hardness_rank':rank,
-                            'difficulty':old.get('difficulty'),'scope':scope.strip(),'archived':False,
+                            'difficulty':old.get('difficulty'),'scope':scope.strip(),'archived':old.get('archived',False) if archived is None else archived,'units':normalized,
                             'study_mode':'writing_only' if writing_only else 'full'}
     return code
 
@@ -89,7 +95,11 @@ def blank_plan(data):
 
 
 def normalize_plan(document):
-    data=deepcopy(document)
+    data=ensure_catalog(deepcopy(document))
+    for subject in data['subjects'].values():
+        if 'units' in subject:
+            try:subject['units']=normalize_units(subject['units'])
+            except CurriculumError as exc:raise PlanError(str(exc)) from exc
     try:
         first=date.fromisoformat(data['start_date']);last=date.fromisoformat(data['end_date'])
         zone=ZoneInfo(data['timezone'])
@@ -135,7 +145,7 @@ class PlanStore:
 
     def current_path(self):return self.path if self.path.exists() else self.default_path
 
-    def read(self):return json.loads(self.current_path().read_text(encoding='utf-8'))
+    def read(self):return ensure_catalog(json.loads(self.current_path().read_text(encoding='utf-8')))
 
     def validate(self,data):
         normalized=normalize_plan(data)
@@ -167,3 +177,50 @@ class PlanStore:
             os.replace(name,self.path)
         finally:Path(name).unlink(missing_ok=True)
         return Schedule(self.path)
+
+
+def restore_subject(data,code):
+    subject=data['subjects'].get(code)
+    if code=='R' or not subject:raise PlanError('المادة غير موجودة')
+    if any(c!=code and not s.get('archived') and s['name'].strip().casefold()==subject['name'].strip().casefold() for c,s in data['subjects'].items()):
+        raise PlanError('توجد مادة نشطة بهذا الاسم؛ عدّل الاسم قبل الاستعادة')
+    subject['archived']=False
+
+
+def curriculum_proposals(base,result):
+    if not isinstance(result,dict) or not isinstance(result.get('subjects'),list) or not 1<=len(result['subjects'])<=20:
+        raise PlanError('يجب أن يتضمن الاقتراح من مادة واحدة إلى 20 مادة')
+    draft=deepcopy(base);rows=[];seen=set()
+    for raw in result['subjects']:
+        if not isinstance(raw,dict):raise PlanError('بيانات مادة مقترحة غير صالحة')
+        name=raw.get('name','')
+        if not isinstance(name,str) or not name.strip() or name.strip().casefold() in seen:raise PlanError('اسم المادة مفقود أو مكرر في الاقتراح')
+        seen.add(name.strip().casefold())
+        matches=[c for c,s in draft['subjects'].items() if c!='R' and s['name'].strip().casefold()==name.strip().casefold()]
+        if len(matches)>1:raise PlanError('يوجد أكثر من سجل للمادة؛ عدّل الأسماء قبل الاستيراد')
+        code=matches[0] if matches else None
+        mode=raw.get('study_mode','full')
+        if mode not in ('full','writing_only'):raise PlanError('طريقة المذاكرة غير صالحة')
+        rank=raw.get('hardness_rank',0)
+        if isinstance(rank,bool):raise PlanError('رتبة الصعوبة غير صالحة')
+        old=draft['subjects'].get(code,{})
+        try:units=merge_unit_additions(old.get('units',[]),raw.get('units',[])) if code else raw.get('units',[])
+        except CurriculumError as exc:raise PlanError(str(exc)) from exc
+        identity=save_subject(draft,code,name=name,priority=old.get('priority',raw.get('priority','standard')),
+                              rank=old.get('hardness_rank') if code else None if rank==0 else rank,
+                              scope=old.get('scope') or raw.get('scope',''),writing_only=(old.get('study_mode','full') if code else mode)=='writing_only',units=units)
+        rows.append(dict(code=identity,existing=code is not None,**deepcopy(draft['subjects'][identity])))
+    return rows
+
+
+def merge_curriculum(base,proposals,selected,activate):
+    if not isinstance(selected,list) or not selected or any(isinstance(i,bool) or not isinstance(i,int) or not 0<=i<len(proposals) for i in selected) or len(set(selected))!=len(selected):
+        raise PlanError('اختر مادة واحدة على الأقل من الاقتراح')
+    if not isinstance(activate,list) or any(isinstance(i,bool) or not isinstance(i,int) or not 0<=i<len(proposals) for i in activate):
+        raise PlanError('اختيار تفعيل المواد غير صالح')
+    draft=deepcopy(base)
+    for i in selected:
+        row=proposals[i]
+        save_subject(draft,row['code'],name=row['name'],priority=row['priority'],rank=row.get('hardness_rank'),scope=row.get('scope',''),
+                     writing_only=row.get('study_mode')=='writing_only',units=row.get('units',[]),archived=i not in activate)
+    return draft

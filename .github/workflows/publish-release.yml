@@ -1,79 +1,52 @@
-name: Publish Khutwa 1.0.1 release
-
+name: Publish verified desktop release
 on:
   workflow_run:
     workflows: ["Build desktop"]
     types: [completed]
-
 permissions:
   actions: read
   contents: write
-
 jobs:
   publish:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
-      contains(github.event.workflow_run.head_commit.message, '[publish-release-v1.0.1]')
+      contains(github.event.workflow_run.head_commit.message, '[publish-release]')
     runs-on: ubuntu-latest
     steps:
-      - name: Download the native build artifacts
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Assemble and publish tested platform packages
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          set -euo pipefail
-          mkdir -p release-assets/linux release-assets/windows release-assets/apple release-assets/intel
-          gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-Linux-x86_64 --dir /tmp/khutwa-linux
-          gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-Windows-x64 --dir /tmp/khutwa-windows
-          gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-macOS-Apple-Silicon --dir /tmp/khutwa-apple
-          gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-macOS-Intel --dir /tmp/khutwa-intel
-          cp /tmp/khutwa-linux/Khutwa-Linux-x86_64.AppImage release-assets/linux/Khutwa-Linux-x86_64.AppImage
-          cp /tmp/khutwa-linux/Khutwa-Linux.zip release-assets/linux/Khutwa-Linux.zip
-          cp /tmp/khutwa-windows/Khutwa-Windows.zip release-assets/windows/Khutwa-Windows-x64.zip
-          cp /tmp/khutwa-apple/Khutwa-macOS.dmg release-assets/apple/Khutwa-macOS-Apple-Silicon.dmg
-          cp /tmp/khutwa-apple/Khutwa-macOS.zip release-assets/apple/Khutwa-macOS-Apple-Silicon.zip
-          cp /tmp/khutwa-intel/Khutwa-macOS.dmg release-assets/intel/Khutwa-macOS-Intel.dmg
-          cp /tmp/khutwa-intel/Khutwa-macOS.zip release-assets/intel/Khutwa-macOS-Intel.zip
-          gh release create v1.0.1 \
-            release-assets/linux/Khutwa-Linux-x86_64.AppImage \
-            release-assets/linux/Khutwa-Linux.zip \
-            release-assets/windows/Khutwa-Windows-x64.zip \
-            release-assets/apple/Khutwa-macOS-Apple-Silicon.dmg \
-            release-assets/apple/Khutwa-macOS-Apple-Silicon.zip \
-            release-assets/intel/Khutwa-macOS-Intel.dmg \
-            release-assets/intel/Khutwa-macOS-Intel.zip \
-            --repo "$GH_REPO" \
-            --target "$TARGET_SHA" \
-            --title "Khutwa 1.0.1" \
-            --notes "Khutwa desktop builds for Linux, Windows and macOS. Linux: make the AppImage executable and open it; use --appimage-extract-and-run if FUSE is unavailable. Windows: extract the ZIP and keep the app folder together. macOS: copy the Khutwa folder from the DMG to Documents before launching."
-
-  update-native-assets:
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      contains(github.event.workflow_run.head_commit.message, '[publish-appimage]')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Update Windows and macOS downloads after all platform checks pass
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release-assets/windows release-assets/apple release-assets/intel
+          mkdir -p release-assets
+          gh run download "$RUN_ID" --name Khutwa-Linux-x86_64 --dir /tmp/khutwa-linux
           gh run download "$RUN_ID" --name Khutwa-Windows-x64 --dir /tmp/khutwa-windows
           gh run download "$RUN_ID" --name Khutwa-macOS-Apple-Silicon --dir /tmp/khutwa-apple
           gh run download "$RUN_ID" --name Khutwa-macOS-Intel --dir /tmp/khutwa-intel
-          cp /tmp/khutwa-windows/Khutwa-Windows.zip release-assets/windows/Khutwa-Windows-x64.zip
-          cp /tmp/khutwa-apple/Khutwa-macOS.dmg release-assets/apple/Khutwa-macOS-Apple-Silicon.dmg
-          cp /tmp/khutwa-apple/Khutwa-macOS.zip release-assets/apple/Khutwa-macOS-Apple-Silicon.zip
-          cp /tmp/khutwa-intel/Khutwa-macOS.dmg release-assets/intel/Khutwa-macOS-Intel.dmg
-          cp /tmp/khutwa-intel/Khutwa-macOS.zip release-assets/intel/Khutwa-macOS-Intel.zip
-          tag=$(gh release view --json tagName --jq .tagName)
-          gh release upload "$tag" release-assets/windows/* release-assets/apple/* release-assets/intel/* --clobber
+          cp /tmp/khutwa-linux/Khutwa-Linux-x86_64.AppImage release-assets/
+          cp /tmp/khutwa-linux/Khutwa-Linux.zip release-assets/
+          cp /tmp/khutwa-windows/Khutwa-Windows.zip release-assets/Khutwa-Windows-x64.zip
+          cp /tmp/khutwa-windows/Khutwa-Windows-x64-Setup.exe release-assets/
+          cp /tmp/khutwa-apple/Khutwa-macOS.dmg release-assets/Khutwa-macOS-Apple-Silicon.dmg
+          cp /tmp/khutwa-apple/Khutwa-macOS.zip release-assets/Khutwa-macOS-Apple-Silicon.zip
+          cp /tmp/khutwa-intel/Khutwa-macOS.dmg release-assets/Khutwa-macOS-Intel.dmg
+          cp /tmp/khutwa-intel/Khutwa-macOS.zip release-assets/Khutwa-macOS-Intel.zip
+          for asset in release-assets/*; do test -s "$asset"; done
+          version=$(python -c 'from app_version import VERSION; print(VERSION)')
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/* --clobber
+            gh release edit "$tag" --notes-file RELEASE-NOTES.md
+          else
+            gh release create "$tag" release-assets/* --target "$TARGET_SHA" --title "Khutwa $version" --notes-file RELEASE-NOTES.md
+          fi
           gh release view "$tag" --json url,assets --jq '{url: .url, assets: [.assets[] | {name, size, updatedAt}]}'

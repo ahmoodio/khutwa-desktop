@@ -68,3 +68,10 @@ Native packages include Python and Qt, so recipients do not install Python. Buil
 macOS builds are not signed with a Developer ID or notarized unless you configure your own signing/notarization. Windows builds are unsigned unless you sign them. Distribution signing is not configured here. Native builds start with a fresh progress profile and an exam-aware template timetable; copy your chosen PDF library into their `data/exam-resources` folder separately if desired.
 
 Packaging references: [Qt deployment](https://doc.qt.io/qtforpython-6/deployment/index.html), [PyInstaller operating modes](https://pyinstaller.org/en/stable/operating-mode.html). Qt/PySide and bundled dependencies retain their licenses; review distribution requirements when publishing a binary. Included font licenses are in `ui/fonts/LICENSE.txt`.
+
+
+## Khutwa 1.1: subjects and units
+
+Open Materials / المواد to add a subject by hand or import a syllabus with Gemini. Units have titles, lesson lists and optional textbook references. Review AI proposals, add the selected entries to the draft, then choose Save and apply. Biology starts in the archive and can be restored explicitly. Add an exam date to include a new subject in exam-based scheduling.
+
+Windows users can choose Khutwa-Windows-x64-Setup.exe or the portable ZIP. Setup upgrades preserve the existing data folder; uninstall removes the app and leaves study data. macOS ZIPs include Khutwa.app. The current version appears in Settings; Linux can also run the AppImage with --version.

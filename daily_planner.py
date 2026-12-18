@@ -1,5 +1,6 @@
 """Exam-aware daily sections and a deterministic, reviewable timetable draft."""
 from copy import deepcopy
+from subject_units import unit_focus
 from datetime import date,datetime,timedelta
 from math import floor
 from plan_store import archive_event,PlanError
@@ -180,6 +181,7 @@ def rebuild(data,store,*,now,completed=(),only_day=None,weak_subjects=()):
         index=0
         for priority,amount in allocations:
             code=priority['subject'];name=priority['name']
+            focus=unit_focus(draft['subjects'][code],max(date.fromisoformat(data['start_date']),now.astimezone(stamp(day,0,zone).tzinfo).date()),date.fromisoformat(priority['exam'][:10]),day)
             stages=[('practice',amount,'كتابة قصيرة وتصحيح')] if priority['writing_only'] else [
                 ('book',5*floor(amount*.3/5),'الكتاب: مفاهيم وأمثلة'),
                 ('practice',amount-5*floor(amount*.3/5)-5*max(1,floor(amount*.15/5)),'تطبيق وأسئلة'),
@@ -197,6 +199,10 @@ def rebuild(data,store,*,now,completed=(),only_day=None,weak_subjects=()):
                         row=add(a,end,'study',code,title+' · '+name,'قبل الامتحان: '+priority['reason']+' · '+
                             ((source.get('target','') if source else '') or 'افتح الكتاب ثم طبّق وصحّح الخطأ وعلّم النقطة الضعيفة'),phase)
                         if row and source:row['pages']=source.get('pages','')
+                        if row and focus:
+                            row['title']=title+'، '+focus['title']
+                            row['target']='قبل الامتحان: '+priority['reason']+'؛ '+(focus['topics'] or 'راجع أهداف الوحدة من الكتاب ثم حل أسئلتها')
+                            row['pages']=focus['pages']
                     minutes-=chunk;slots[index][0]=end
                     if end>=b:index+=1
         # Optional weak-topic buffer, always before the next available subject exam.

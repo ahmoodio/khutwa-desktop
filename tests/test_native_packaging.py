@@ -5,6 +5,18 @@ from build_native import zip_folder,create_dmg
 from portable_data import is_ui_entry
 
 class NativePackagingTests(unittest.TestCase):
+    def test_windows_installer_keeps_user_data_during_upgrade_and_uninstall(self):
+        from windows_installer import installer_script
+        with tempfile.TemporaryDirectory() as temporary:
+            script=installer_script(Path(temporary)/'release',Path(temporary)/'Setup.exe')
+        self.assertIn('RequestExecutionLevel user',script)
+        self.assertIn('File /r /x data',script)
+        self.assertIn('IfFileExists "$INSTDIR\\data\\schedule.json" keep_user_data',script)
+        uninstall=script.split('Section "Uninstall"',1)[1]
+        self.assertNotIn('RMDir /r "$INSTDIR"',uninstall)
+        self.assertNotIn('RMDir /r "$INSTDIR\\data"',uninstall)
+        self.assertIn('Delete "$INSTDIR\\Khutwa.exe"',uninstall)
+
     def test_zip_preserves_bundle_files_and_relative_symlinks(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);folder=root/'Khutwa';folder.mkdir()

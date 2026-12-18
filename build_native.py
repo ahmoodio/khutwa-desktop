@@ -8,6 +8,8 @@ import sys
 import tempfile
 import zipfile
 from portable_release import fresh_plan
+from app_version import VERSION
+from windows_installer import create_windows_installer
 
 ROOT=Path(__file__).resolve().parent
 FRESH={'mode':'portable','imported_files':0,'fresh_distribution':True}
@@ -92,6 +94,11 @@ def create_appimage(release,destination):
 
 
 def main():
+    if sys.platform in ('win32','darwin'):
+        from PIL import Image
+        icon=ROOT/'brand/assets'/('khutwa.ico' if sys.platform=='win32' else 'khutwa.icns')
+        with Image.open(ROOT/'brand/assets/khutwa-icon-512.png') as source:
+            source.save(icon,format='ICO' if sys.platform=='win32' else 'ICNS')
     subprocess.check_call([sys.executable,'-m','PyInstaller','--noconfirm','--clean',str(ROOT/'packaging/khutwa.spec')],cwd=ROOT,timeout=900)
     platform={'win32':'Windows','darwin':'macOS'}.get(sys.platform,'Linux')
     release=ROOT/'release'/('Khutwa-'+platform)
@@ -121,6 +128,9 @@ def main():
     shutil.copy2(ROOT/'DESKTOP.md',release/'START_HERE.md')
     shutil.copytree(ROOT/'ui/fonts',release/'licenses/fonts')
     archive=release.with_suffix('.zip');zip_folder(release,archive);print(archive)
+    if sys.platform=='win32':
+        installer=ROOT/'release/Khutwa-Windows-x64-Setup.exe'
+        create_windows_installer(release,installer,ROOT/'brand/assets/khutwa.ico');print(installer)
     if sys.platform=='darwin':
         image=release.with_suffix('.dmg');create_dmg(release,image);print(image)
     elif sys.platform.startswith('linux'):

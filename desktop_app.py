@@ -24,6 +24,7 @@ configure_linux_graphics()
 
 from qt_compat import *
 from desktop_service import DesktopService
+from app_version import VERSION
 from portable_data import prepare_data_dir,prepare_appimage_data_dir,is_ui_entry
 from exam_resources import ARCHIVE_URL
 
@@ -90,7 +91,7 @@ class Bridge(QObject):
     def request(self,raw):
         try:
             data=json.loads(raw);command=data['command'];args=data.get('args',{})
-            if command in ('ai_generate','archive_fetch','download_pdf','ai_key_load','ai_forget','import_pdf'):
+            if command in ('ai_generate','curriculum_generate','archive_fetch','download_pdf','ai_key_load','ai_forget','import_pdf'):
                 raise ValueError('هذا الإجراء يحتاج التنفيذ في الخلفية.')
             return json.dumps(dict(ok=True,result=self.execute(command,args)),ensure_ascii=False)
         except Exception as exc:return json.dumps(dict(ok=False,error=self.error(exc)),ensure_ascii=False)
@@ -99,7 +100,7 @@ class Bridge(QObject):
     def begin(self,raw):
         try:data=json.loads(raw);identity=data['id'];command=data['command'];args=data.get('args',{})
         except (ValueError,KeyError):return
-        if command not in ('ai_generate','archive_fetch','download_pdf','ai_key_load','ai_forget','import_pdf'):
+        if command not in ('ai_generate','curriculum_generate','archive_fetch','download_pdf','ai_key_load','ai_forget','import_pdf'):
             self.completed.emit(json.dumps(dict(id=identity,ok=False,error='هذا الإجراء لا يعمل في الخلفية.')));return
         self.jobs[identity]=command
         def work():
@@ -335,6 +336,7 @@ class MainWindow(QMainWindow):
 
 def main():
     parser=argparse.ArgumentParser()
+    parser.add_argument('--version',action='version',version='Khutwa '+VERSION)
     parser.add_argument('--state-dir');parser.add_argument('--check',action='store_true')
     parser.add_argument('--smoke-test',action='store_true')
     parser.add_argument('--quit-after',type=float);parser.add_argument('--background',action='store_true')
@@ -345,7 +347,7 @@ def main():
             if not (root/name).is_file():raise RuntimeError('Missing bundled asset: '+name)
         print('Desktop dependencies and assets available:',BINDING);return 0
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts,True)
-    application=QApplication(sys.argv[:1]);application.setApplicationName('Khutwa');application.setOrganizationName('Khutwa')
+    application=QApplication(sys.argv[:1]);application.setApplicationName('Khutwa');application.setApplicationVersion(VERSION);application.setOrganizationName('Khutwa')
     root=portable_root()
     try:
         if args.state_dir:data=prepare_data_dir(root,args.state_dir)

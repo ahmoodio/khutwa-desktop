@@ -15,6 +15,7 @@ from desktop_service import DesktopService
 from core import ZONE
 from playwright.sync_api import sync_playwright,expect
 import re
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'ui-checks';OUT.mkdir(exist_ok=True)
@@ -23,7 +24,7 @@ INIT=r'''(() => {
  const completed=signal();
  const bridge={completed,stateChanged:signal(),fileReady:signal(),navigate:signal(),toast:signal(),
  request(raw,done){window.khutwaTestRequest(raw).then(done)},
- begin(raw){const job=JSON.parse(raw);completed.emit(JSON.stringify({id:job.id,ok:false,error:'اختبار فشل الاتصال دون إرسال طلب خارجي'}))}};
+ begin(raw){window.khutwaTestBegin(raw).then(value=>completed.emit(value))}};
  window.qt={webChannelTransport:{}};
  window.QWebChannel=class {constructor(transport,ready){ready({objects:{khutwa:bridge}})}};
 })();'''
@@ -35,10 +36,19 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         item=json.loads(raw)
         try:return json.dumps(dict(ok=True,result=service.dispatch(item['command'],item.get('args'))),ensure_ascii=False)
         except Exception as exc:return json.dumps(dict(ok=False,error=str(exc)),ensure_ascii=False)
+    def begin(raw):
+        item=json.loads(raw)
+        if item['command']!='curriculum_generate':return json.dumps(dict(id=item['id'],ok=False,error='اختبار فشل الاتصال دون إرسال طلب خارجي'))
+        proposal=dict(summary='فهرس للمراجعة',subjects=[dict(name='علوم الأرض',priority='standard',hardness_rank=0,scope='فهرس من نص الطالب',study_mode='full',units=[dict(title='الصخور',topics=['التجوية','التعرية'],pages='ص 5–12')])])
+        try:
+            with patch('gemini_planner.request_json',return_value=proposal):result=service.dispatch('curriculum_generate',item.get('args'))
+            return json.dumps(dict(id=item['id'],ok=True,result=result),ensure_ascii=False)
+        except Exception as exc:return json.dumps(dict(id=item['id'],ok=False,error=str(exc)),ensure_ascii=False)
     browser=playwright.chromium.launch(headless=True,args=['--disable-gpu'])
     page=browser.new_page(viewport={'width':1320,'height':1000})
     errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
     page.expose_function('khutwaTestRequest',request)
+    page.expose_function('khutwaTestBegin',begin)
     page.add_init_script(INIT)
     def route_resource(route):
         name=unquote(urlparse(route.request.url).path).lstrip('/')
@@ -122,13 +132,66 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         assert len(service.draft_data()['events'])==before-1
         page.locator('[data-action="draft-reset"]').click();page.wait_for_timeout(150)
         assert len(service.draft_data()['events'])==before
+        # Manual subjects/units and reviewed AI import use the real Python service.
+        page.locator('[data-page="subjects"]').click();page.locator('.archived-subjects').wait_for()
+        page.locator('.archived-subjects>summary').click()
+        biology=page.locator('[data-archived-code="BIO"]')
+        expect(biology).to_be_visible()
+        biology.locator('[data-action="subject-edit"]').click()
+        page.locator('[data-action="unit-new"]').click()
+        page.locator('.unit-editor [name="unit_title"]').fill('الجزيئات الحيوية')
+        page.locator('.unit-editor [name="unit_topics"]').fill('الماء\nالبروتينات')
+        page.locator('.unit-editor [name="unit_pages"]').fill('ص 10–20')
+        page.locator('#subject-form button[type="submit"]').click();expect(page.locator('#modal')).not_to_be_visible()
+        assert service.draft_data()['subjects']['BIO']['archived']
+        assert service.draft_data()['subjects']['BIO']['units'][0]['topics']==['الماء','البروتينات']
+        page.locator('.archived-subjects>summary').click()
+        biology.locator('[data-action="subject-restore"]').click()
+        expect(page.locator('[data-subject-code="BIO"]')).to_be_visible()
+        page.locator('[data-subject-code="BIO"] [data-action="subject-exam"]').click()
+        expect(page.locator('#event-form [name="subject"]')).to_have_value('BIO')
+        expect(page.locator('#event-form [name="kind"]')).to_have_value('exam')
+        page.locator('[data-action="modal-close"]').first.click()
+        page.locator('[data-action="subject-new"]').click()
+        page.locator('#subject-form [name="name"]').fill('الجغرافيا')
+        page.locator('[data-action="unit-new"]').click()
+        page.locator('.unit-editor [name="unit_title"]').fill('المناخ')
+        page.locator('.unit-editor [name="unit_topics"]').fill('الطقس\nالأمطار')
+        page.locator('#subject-form button[type="submit"]').click();expect(page.locator('#modal')).not_to_be_visible()
+        assert any(x['name']=='الجغرافيا' and x['units'][0]['title']=='المناخ' for x in service.draft_data()['subjects'].values())
+        page.locator('[data-action="curriculum-new"]').click()
+        page.locator('#curriculum-form [name="key"]').fill('test-key')
+        page.locator('#curriculum-form [name="instructions"]').fill('علوم الأرض؛ الصخور: التجوية والتعرية، ص 5–12')
+        page.locator('#curriculum-form button[type="submit"]').click()
+        page.locator('#curriculum-review').wait_for()
+        assert not any(x['name']=='علوم الأرض' for x in service.draft_data()['subjects'].values())
+        page.locator('#curriculum-review button[type="submit"]').click()
+        expect(page.locator('#curriculum-review')).not_to_be_visible()
+        assert any(x['name']=='علوم الأرض' and x['units'][0]['topics']==['التجوية','التعرية'] for x in service.draft_data()['subjects'].values())
+        page.locator('[data-action="draft-save"]').click()
+        page.wait_for_timeout(200)
+        assert any(x['name']=='الجغرافيا' for x in service.schedule.subjects.values())
+        assert service.schedule.subjects['BIO']['units'][0]['pages']=='ص 10–20'
+        page.locator('#subject-search').fill('علوم الأرض')
+        page.locator('.units-list>summary').click()
+        page.evaluate('window.scrollTo(0,0)')
+        page.screenshot(path=str(OUT/'subjects-desktop.png'),animations='disabled')
+        page.set_viewport_size({'width':390,'height':900})
+        assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+1')
+        page.screenshot(path=str(OUT/'subjects-narrow.png'),animations='disabled')
+        page.locator('.subject-entry [data-action="subject-edit"]').click()
+        expect(page.locator('#subject-form')).to_be_visible()
+        expect(page.locator('.unit-editor [name="unit_title"]')).to_have_value('الصخور')
+        footer=page.locator('.modal-footer').bounding_box()
+        assert 0<=footer['y'] and footer['y']+footer['height']<=901,'Unit editor actions are outside the viewport'
+        page.locator('[data-action="modal-close"]').first.click()
         # Reduced motion keeps all interactions operational.
         page.emulate_media(reduced_motion='reduce')
         page.locator('#theme-button').click();page.wait_for_timeout(150)
         assert page.locator('html').get_attribute('data-theme')=='light'
         assert not errors,errors
         import base64
-        for image_name in ('focus-1320.png','focus-390.png'):
+        for image_name in ('subjects-desktop.png','subjects-narrow.png'):
             print('KHUTWA_SCREENSHOT:'+image_name+':'+base64.b64encode((OUT/image_name).read_bytes()).decode(),flush=True)
         browser.close()
     except Exception:
@@ -138,4 +201,4 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
             print('KHUTWA_SCREENSHOT:failure.png:'+base64.b64encode((OUT/'failure.png').read_bytes()).decode(),flush=True)
         except Exception:pass
         raise
-print('PASS: seven views at 1320/768/390px, real completion, theme, daily priorities, draft discard, deletion, Gemini failure, and reduced motion; screenshots in ui-checks/')
+print('PASS: seven views at 1320/768/390px, real completion, theme, daily priorities, draft discard, deletion, Gemini failure, manual subjects/units, reviewed AI import, archived Biology, and reduced motion; screenshots in ui-checks/')

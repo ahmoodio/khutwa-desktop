@@ -24,7 +24,7 @@ def generation_context(data,instructions,keep_breaks=True):
     if not instructions.strip():raise GeminiError('اكتب أوقاتك المتاحة وطريقة المذاكرة المطلوبة.')
     if not 0<=(date.fromisoformat(data['end_date'])-date.fromisoformat(data['start_date'])).days<=30:
         raise GeminiError('اختر فترة حتى ٣١ يومًا لتوليد مسودة واحدة.')
-    subjects={code:{k:info.get(k) for k in ('name','priority','hardness_rank','scope','study_mode')}
+    subjects={code:{k:info.get(k) for k in ('name','priority','hardness_rank','scope','study_mode','units')}
               for code,info in data['subjects'].items() if code!='R' and not info.get('archived')}
     if not subjects:raise GeminiError('أضف موادك أولًا من تبويب المواد.')
     fixed=[{k:e.get(k) for k in ('kind','subject','title','start','end')}
@@ -62,10 +62,20 @@ def generate(data,*,api_key,instructions,model=DEFAULT_MODEL,keep_breaks=True,op
             'leave pages empty unless provided. Do not claim completed work or guaranteed syllabus coverage. '
             'Return JSON only. No exams or new subjects. If constraints cannot be met, return no events '
             'and explain in the summary rather than fabricate a schedule.')
+    generated=request_json(api_key=key,model=model,system=system,prompt=context,schema=schema_for(context['subjects']),opener=opener,max_tokens=32768)
+    if not isinstance(generated.get('events'),list):raise GeminiError('إجابة Gemini لا تتضمن جلسات صالحة')
+    if not generated['events']:raise GeminiError('تعذّر تكوين جدول بهذه الشروط. '+str(generated.get('summary',''))[:600])
+    if len(generated['events'])>1500:raise GeminiError('عدد الجلسات كبير جدًا؛ قلّل فترة التوليد.')
+    return generated
+
+
+def request_json(*,api_key,model,system,prompt,schema,opener=None,max_tokens=16384):
+    key=api_key.strip()
+    if not key or '\n' in key or '\r' in key:raise GeminiError('أدخل مفتاح Gemini API صالحًا داخل التطبيق.')
+    if not re.fullmatch(r'[A-Za-z0-9._-]+',model):raise GeminiError('اكتب اسم النموذج فقط، دون رابط أو مسار.')
     payload={'systemInstruction':{'parts':[{'text':system}]},
-             'contents':[{'role':'user','parts':[{'text':json.dumps(context,ensure_ascii=False)}]}],
-             'generationConfig':{'responseMimeType':'application/json','responseJsonSchema':schema_for(context['subjects']),
-                                 'maxOutputTokens':32768}}
+             'contents':[{'role':'user','parts':[{'text':json.dumps(prompt,ensure_ascii=False)}]}],
+             'generationConfig':{'responseMimeType':'application/json','responseJsonSchema':schema,'maxOutputTokens':max_tokens}}
     request=Request(ENDPOINT+model+':generateContent',data=json.dumps(payload,ensure_ascii=False).encode(),
                     headers={'Content-Type':'application/json','x-goog-api-key':key},method='POST')
     try:
@@ -84,15 +94,36 @@ def generate(data,*,api_key,instructions,model=DEFAULT_MODEL,keep_breaks=True,op
     except (ValueError,UnicodeError):raise GeminiError('لم يُرجع Gemini إجابة JSON صالحة.') from None
     try:
         candidate=result['candidates'][0]
-        if candidate.get('finishReason') not in (None,'STOP'):raise GeminiError('لم يكتمل توليد المسودة. قلّل الفترة أو جرّب نموذجًا آخر.')
+        if candidate.get('finishReason') not in (None,'STOP'):raise GeminiError('لم يكتمل التوليد؛ قلّل الطلب أو جرّب نموذجًا آخر')
         text=''.join(part.get('text','') for part in candidate['content']['parts'] if not part.get('thought'))
         generated=json.loads(text)
-        if not isinstance(generated,dict) or not isinstance(generated.get('events'),list):raise ValueError()
-        if not generated['events']:raise GeminiError('تعذّر تكوين جدول بهذه الشروط. '+str(generated.get('summary',''))[:600])
-        if len(generated['events'])>1500:raise GeminiError('عدد الجلسات كبير جدًا؛ قلّل فترة التوليد.')
+        if not isinstance(generated,dict):raise ValueError()
     except GeminiError:raise
     except (KeyError,IndexError,TypeError,ValueError):raise GeminiError('إجابة Gemini غير مكتملة أو محجوبة. عدّل التعليمات وأعد المحاولة.') from None
     return generated
+
+
+def generate_subjects(data,*,api_key,instructions,model=DEFAULT_MODEL,opener=None):
+    if not isinstance(instructions,str) or not instructions.strip():raise GeminiError('الصق فهرس الكتاب أو اكتب المواد والوحدات المطلوبة')
+    if len(instructions)>30000:raise GeminiError('النص طويل جدًا؛ استورد حتى 20 مادة في كل مرة')
+    unit={'type':'object','properties':{'title':{'type':'string'},'topics':{'type':'array','items':{'type':'string'}},'pages':{'type':'string'}},'required':['title','topics','pages']}
+    subject={'type':'object','properties':{'name':{'type':'string'},'priority':{'type':'string','enum':['high','standard']},
+        'hardness_rank':{'type':'integer','minimum':0,'maximum':5},'study_mode':{'type':'string','enum':['full','writing_only']},
+        'scope':{'type':'string'},'units':{'type':'array','items':unit}},'required':['name','priority','hardness_rank','study_mode','scope','units']}
+    schema={'type':'object','properties':{'summary':{'type':'string'},'subjects':{'type':'array','items':subject}},'required':['summary','subjects']}
+    system=('Organize the user-provided subjects and syllabus into an Arabic curriculum proposal. '
+        'Return 1 to 20 subjects with unit titles, individual topic names and only explicitly supplied textbook references. '
+        'Reuse an existing subject name exactly when updating that same subject; never invent subject IDs or exam dates. '
+        'Do not include completed work, marks, schedules, file paths or API keys. Rank 1 is hardest and 0 means unspecified. '
+        'Default to standard priority and full study mode unless requested. Preserve writing_only when requested. '
+        'Extract from the supplied text. Only suggest new unit outlines if the user explicitly asks for an outline; '
+        'label such suggestions in the summary as proposals to verify against the textbook, never as an official syllabus. '
+        'Never invent page numbers or claim completeness. If the input gives no usable subjects, return an empty subjects array and explain.')
+    prompt=dict(instructions=instructions.strip(),existing_subjects=[dict(name=x['name'],archived=bool(x.get('archived'))) for c,x in data['subjects'].items() if c!='R'])
+    result=request_json(api_key=api_key,model=model,system=system,prompt=prompt,schema=schema,opener=opener)
+    if not isinstance(result.get('subjects'),list) or not 1<=len(result['subjects'])<=20:
+        raise GeminiError('لم ينتج الاقتراح مواد صالحة. '+str(result.get('summary',''))[:600])
+    return result
 
 
 def draft_from_response(base,result,store,keep_breaks=True):

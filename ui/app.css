@@ -133,3 +133,44 @@ dialog form{display:flex;flex-direction:column;min-height:0}
 @media(max-width:640px){.editor-settings{padding:16px}.editor-settings .form-actions button{flex:1 1 110px;min-width:0}.day-summary{flex-wrap:wrap}.toolbar>*{min-width:0}.toolbar .filters{width:100%}}
 
 .priority-choice.drop-target{outline:2px solid var(--accent);outline-offset:1px}
+/* Subjects and units: a curriculum index, following unslop by @heydamir, CC BY 4.0. */
+.subjects-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-block:0 24px}
+.subjects-toolbar .search{width:min(440px,100%)}
+.subjects-list{display:flex;flex-direction:column}
+.subject-entry{padding:24px 0;border-block-end:1px solid var(--border);min-width:0}
+.subject-entry-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.subject-entry-head>div:first-child{min-width:0;flex:1}
+.subject-entry h2{font-size:20px;font-weight:500;line-height:1.6;margin:0 0 4px;overflow-wrap:anywhere}
+.subject-meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.subject-entry-actions{display:flex;gap:8px;flex-shrink:0;align-items:center;flex-wrap:wrap}
+.subject-note{font-size:14px;line-height:1.9;white-space:pre-line;margin-block:12px;overflow-wrap:anywhere;max-width:840px}
+.subject-exam-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-block:12px}
+.accent-text{color:var(--accent)}
+.units-list{margin-block:12px 0;min-width:0}
+.units-list summary,.archived-subjects>summary{cursor:pointer;min-height:40px;line-height:1.8;color:var(--secondary);font-size:14px;padding-block:8px}
+.units-list summary:focus-visible,.archived-subjects>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.units-list ol{list-style:none;padding:0;margin-block:8px}
+.units-list ol>li{padding:12px 16px;border-block-start:1px solid var(--border)}
+.unit-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
+.unit-title strong{font-weight:500}
+.units-list ul{padding-inline-start:20px;margin:8px 0;font-size:14px;color:var(--secondary);line-height:1.9;overflow-wrap:anywhere}
+.archived-subjects{margin-block-start:32px;border-block-start:1px solid var(--border);padding-block-start:16px}
+.archived-subjects>summary{font-weight:500;color:var(--text);font-size:16px}
+.archived-subjects>summary span{margin-inline-start:12px}
+.archived-subject-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:16px;border-block-end:1px solid var(--border)}
+.archived-subject-row>div:first-child{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.archived-subject-row strong{font-size:15px;font-weight:500}
+.units-editor-heading,.unit-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:24px 12px}
+.units-editor-heading h3{font-size:17px;font-weight:500;margin:0}
+.unit-editor{border:0;border-block-start:1px solid var(--border);padding:0;margin:0;min-width:0}
+.unit-editor-head{margin-block:12px;color:var(--muted);font-size:13px}
+.unit-editor textarea{min-height:80px}
+.curriculum-preview{border-block:1px solid var(--border);padding:24px 0;margin-block:24px 8px}
+.curriculum-preview h2,.curriculum-status h2{font-size:18px;font-weight:500;margin:0}
+.curriculum-proposal{border:0;border-block-end:1px solid var(--border);padding:20px 0;margin:0;min-width:0}
+.curriculum-proposal>.inline-check{flex-wrap:wrap}
+.curriculum-proposal>.inline-check strong{font-weight:500}
+.curriculum-status{padding:20px;background:var(--raised);border-radius:8px;margin-block:24px}
+.curriculum-status p{font-size:14px;color:var(--secondary)}
+@media(max-width:640px){.subject-entry{padding-block:20px}.subject-entry h2{font-size:18px}.subject-entry-head{flex-wrap:wrap;gap:8px}.subject-entry-actions{gap:4px}.subject-entry-head>div:first-child{flex-basis:100%}.subject-meta{gap:8px 16px}.subject-exam-line{gap:8px}.archived-subject-row{align-items:flex-start;flex-wrap:wrap}.archived-subject-row>div:first-child{flex:1;min-width:120px}.curriculum-preview .section-label{flex-wrap:wrap}.curriculum-proposal .inline-check{line-height:1.9}.unit-title{display:block}.unit-title bdi{display:block}.units-list ol>li{padding-inline:8px}}
+.app-version{display:flex;align-items:center;gap:16px;margin-block:0 24px;font-size:16px}
