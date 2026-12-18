@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css">
+<style>
+html,body{height:84px;overflow:hidden;background:var(--sidebar)}
+body{display:flex;align-items:center;padding:0 24px;gap:20px;background:linear-gradient(110deg,var(--surface),var(--sidebar));border-bottom:1px solid var(--border)}
+.identity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.mark{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border-radius:14px;background:var(--soft);color:var(--accent)}
+.copy{min-width:0}.eyebrow{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}.dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}h1{font-size:16px;font-weight:500;margin:0;line-height:1.7}#title{max-width:440px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--muted)}
+.tools{display:flex;align-items:center;gap:5px;direction:ltr}.tools button{width:34px;height:34px;min-height:34px;padding:7px;display:grid;place-items:center;border:0;background:transparent;border-radius:10px;color:var(--secondary)}.tools button:hover{background:var(--raised);color:var(--accent)}svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}.sep{width:1px;height:22px;background:var(--border);margin:0 8px}.return{display:flex;align-items:center;gap:8px;padding:7px 13px;min-height:36px;background:var(--soft);border-color:transparent;color:var(--accent);font-size:12px;border-radius:11px;white-space:nowrap}#loading{position:fixed;bottom:0;right:0;width:25%;height:2px;background:var(--accent);display:none;animation:load 1.3s ease-in-out infinite}body.busy #loading{display:block}@keyframes load{from{transform:translateX(100%)}to{transform:translateX(-400%)}}@media(prefers-reduced-motion:reduce){#loading{animation:none;width:100%;opacity:.5}}@media(max-width:900px){#title{max-width:220px}.tools{gap:1px}body{padding:0 16px;gap:12px}}
+</style></head>
+<body>
+<div class="identity"><div class="mark"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 15V7l6-3 6 3v8M9 15V9h6v6M3 7l9-5 9 5"/></svg></div><div class="copy"><div class="eyebrow">خُطوة <span class="dot"></span> مكتبة المراجعة</div><h1>ملفات الاختبارات الماضية</h1><div id="title">وزارة التربية والتعليم</div></div></div>
+<div class="tools">
+<button data-action="back" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+<button data-action="forward" title="تقدم" aria-label="تقدم"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+<button data-action="reload" title="تحديث الصفحة" aria-label="تحديث الصفحة"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M19 12a7 7 0 1 1-2-5l3 3"/></svg></button><span class="sep"></span>
+<button data-action="timer" title="المؤقت" aria-label="المؤقت"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6M12 2v3"/></svg></button>
+<button data-action="theme" title="تبديل المظهر" aria-label="تبديل المظهر"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></svg></button>
+<button data-action="external" title="فتح في المتصفح" aria-label="فتح في المتصفح"><svg viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-11 11M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button></div>
+<button class="return" data-action="home"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6M16 12H4"/></svg>العودة إلى خطتي</button><div id="loading"></div>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script><script>
+function update(s){if(typeof s==='string')s=JSON.parse(s);document.documentElement.dataset.theme=s.theme==='light'?'light':'dark';document.getElementById('title').textContent=s.title||'وزارة التربية والتعليم';document.body.classList.toggle('busy',!!s.loading)}
+new QWebChannel(qt.webChannelTransport,c=>{const header=c.objects.header;header.stateChanged.connect(update);header.state(update);document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>header.action(b.dataset.action)))});
+</script></body></html>
