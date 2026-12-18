@@ -6,7 +6,6 @@ import os
 import sys
 import threading
 import uuid
-from datetime import datetime
 
 from qt_compat import *
 from desktop_service import DesktopService
@@ -32,7 +31,7 @@ class LocalPage(QWebEnginePage):
     def __init__(self,profile,root,parent):super().__init__(profile,parent);self.root=root.resolve()
     def acceptNavigationRequest(self,url,kind,is_main_frame):
         if not is_main_frame:return True
-        return url.isLocalFile() and is_ui_entry(self.root,url.toLocalFile())
+        return url.isLocalFile() and (is_ui_entry(self.root,url.toLocalFile()) or Path(url.toLocalFile()).resolve()==self.root/'ui/browser-header.html')
 
 
 class Bridge(QObject):
@@ -93,6 +92,27 @@ class Bridge(QObject):
             except Exception as exc:result=dict(id=identity,ok=False,error=self.error(exc))
             if not self.shell.closing:self.completed.emit(json.dumps(result,ensure_ascii=False))
         threading.Thread(target=work,daemon=True).start()
+
+
+class BrowserHeaderBridge(QObject):
+    stateChanged=Signal(str)
+
+    def __init__(self,shell):super().__init__(shell);self.shell=shell
+
+    @Slot(str)
+    def action(self,name):
+        shell=self.shell
+        if name=='home':shell.show_dashboard('library')
+        elif name=='back':shell.browser.back()
+        elif name=='forward':shell.browser.forward()
+        elif name=='reload':shell.browser.reload()
+        elif name=='theme':shell.toggle_browser_theme()
+        elif name=='timer':shell.toggle_floating()
+        elif name=='external':QDesktopServices.openUrl(shell.browser.url())
+
+    @Slot(result=str)
+    def state(self):
+        return json.dumps(dict(theme=self.shell.service.state.data.get('theme','dark'),title=self.shell.browser.title() if self.shell.browser else '',loading=False),ensure_ascii=False)
 
 
 class FloatingTimer(QDialog):
@@ -165,27 +185,15 @@ class MainWindow(QMainWindow):
 
     def build_browser(self):
         self.browser_container=QWidget();layout=QVBoxLayout(self.browser_container);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
-        self.browser_topbar=QFrame();self.browser_topbar.setObjectName('browserTopbar');self.browser_topbar.setFixedHeight(72)
-        controls=QHBoxLayout(self.browser_topbar);controls.setContentsMargins(28,0,28,0);controls.setSpacing(10)
-        controls.setDirection(QBoxLayout.Direction.RightToLeft)
-        breadcrumb=QHBoxLayout();breadcrumb.setDirection(QBoxLayout.Direction.RightToLeft);breadcrumb.setSpacing(10)
-        brand=QLabel('خُطوة');brand.setObjectName('browserBrand')
-        divider=QLabel('/');divider.setObjectName('browserDivider')
-        self.browser_title=QLabel('زاويتي');self.browser_title.setObjectName('browserTitle');self.browser_title.setTextFormat(Qt.TextFormat.PlainText)
-        self.browser_title.setMaximumWidth(360);self.browser_title.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
-        breadcrumb.addWidget(brand);breadcrumb.addWidget(divider);breadcrumb.addWidget(self.browser_title)
-        controls.addLayout(breadcrumb);controls.addStretch(1)
-        actions=QHBoxLayout();actions.setDirection(QBoxLayout.Direction.LeftToRight);actions.setSpacing(8)
-        self.browser_clock=QLabel(datetime.now().strftime('%H:%M'));self.browser_clock.setObjectName('browserClock');self.browser_clock.setLayoutDirection(Qt.LayoutDirection.LeftToRight);actions.addWidget(self.browser_clock)
-        self.browser_timer=QToolButton();self.browser_timer.setText('◷');self.browser_timer.setObjectName('browserIcon');self.browser_timer.setToolTip('المؤقت العائم · Ctrl+M');self.browser_timer.clicked.connect(self.toggle_floating);actions.addWidget(self.browser_timer)
-        self.browser_theme_button=QToolButton();self.browser_theme_button.setText('◐');self.browser_theme_button.setObjectName('browserIcon');self.browser_theme_button.setToolTip('تبديل المظهر');self.browser_theme_button.clicked.connect(self.toggle_browser_theme);actions.addWidget(self.browser_theme_button)
-        self.browser_home=QToolButton();self.browser_home.setText('↩');self.browser_home.setObjectName('browserIcon');self.browser_home.setToolTip('العودة إلى خُطوة');self.browser_home.clicked.connect(lambda:self.show_dashboard('library'));actions.addWidget(self.browser_home)
-        self.browser_more=QToolButton();self.browser_more.setText('⋯');self.browser_more.setObjectName('browserIcon');self.browser_more.setToolTip('خيارات المتصفح')
-        menu=QMenu(self.browser_more);menu.addAction('رجوع',lambda:self.browser.back());menu.addAction('تقدم',lambda:self.browser.forward());menu.addAction('تحديث الصفحة',lambda:self.browser.reload());menu.addSeparator();menu.addAction('فتح الأرشيف',lambda:self.browser.setUrl(QUrl(ARCHIVE_URL)));menu.addAction('فتح في المتصفح الخارجي',lambda:QDesktopServices.openUrl(self.browser.url()))
-        self.browser_more.clicked.connect(lambda:menu.exec(self.browser_more.mapToGlobal(self.browser_more.rect().bottomLeft())));actions.addWidget(self.browser_more)
-        controls.addLayout(actions)
-        layout.addWidget(self.browser_topbar)
-        self.browser_status=QLabel();self.browser_status.setObjectName('browserStatus');self.browser_status.setTextFormat(Qt.TextFormat.PlainText);self.browser_status.setFixedHeight(28);layout.addWidget(self.browser_status)
+        self.browser_header=QWebEngineView();self.browser_header.setFixedHeight(84)
+        self.header_profile=QWebEngineProfile(self)
+        self.browser_header.setPage(LocalPage(self.header_profile,asset_root(),self.browser_header))
+        self.header_bridge=BrowserHeaderBridge(self)
+        self.header_channel=QWebChannel(self.browser_header.page());self.header_channel.registerObject('header',self.header_bridge)
+        self.browser_header.page().setWebChannel(self.header_channel)
+        self.browser_header.load(QUrl.fromLocalFile(str(asset_root()/'ui/browser-header.html')))
+        layout.addWidget(self.browser_header)
+        self.browser_status=QLabel();self.browser_status.setTextFormat(Qt.TextFormat.PlainText);self.browser_status.hide();layout.addWidget(self.browser_status)
         self.browser=QWebEngineView()
         self.browser_profile=QWebEngineProfile('KhutwaBrowser',self)
         root=self.service.data/'exam-resources/qt-browser';root.mkdir(parents=True,exist_ok=True)
@@ -195,44 +203,33 @@ class MainWindow(QMainWindow):
         self.browser.settings().setAttribute(QWebEngineSettings.WebAttribute.PdfViewerEnabled,True)
         self.browser.page().newWindowRequested.connect(lambda request:request.openIn(self.browser.page()))
         self.browser_profile.downloadRequested.connect(self.download_requested)
-        self.browser.titleChanged.connect(lambda title:self.browser_title.setText(title or 'زاويتي'))
-        self.browser.loadStarted.connect(lambda:self.browser_status.setText('جارٍ تحميل الصفحة…'))
-        self.browser.loadFinished.connect(lambda ok:self.browser_status.setText('' if ok else 'تعذّر تحميل الصفحة؛ يمكنك إعادة المحاولة أو فتحها خارجيًا'))
+        self.browser.titleChanged.connect(lambda title:self.update_browser_header())
+        self.browser.loadStarted.connect(self.browser_load_started)
+        self.browser.loadFinished.connect(self.browser_load_finished)
         layout.addWidget(self.browser,1);self.stack.addWidget(self.browser_container)
-        font_path=asset_root()/'ui/fonts/NotoSansArabic-Regular.ttf'
-        font_id=QFontDatabase.addApplicationFont(str(font_path))
-        families=QFontDatabase.applicationFontFamilies(font_id) if font_id>=0 else []
-        if families:self.browser_container.setFont(QFont(families[0],10))
         self.sync_browser_theme(self.service.state.data.get('theme','dark'))
 
+    def update_browser_header(self,loading=False):
+        if hasattr(self,'header_bridge'):
+            self.header_bridge.stateChanged.emit(json.dumps(dict(theme=self.service.state.data.get('theme','dark'),title=self.browser.title() or 'ملفات الاختبارات الماضية',loading=loading),ensure_ascii=False))
+
     def sync_browser_theme(self,theme):
-        mode='light' if theme=='light' else 'dark'
-        if getattr(self,'browser_theme',None)==mode:return
-        self.browser_theme=mode
-        if hasattr(self,'browser_theme_button'):self.browser_theme_button.setText('☾' if mode=='light' else '☼')
-        if mode=='light':
-            bg='#f6f5f1';surface='#fffefa';border='#dce2d9';text='#222e26';muted='#6a786d';accent='#2d7053';ink='#fff';raised='#edf0e9'
-        else:
-            bg='#151816';surface='#1b201d';border='#303831';text='#eff2ed';muted='#929d94';accent='#9dd8ba';ink='#163a28';raised='#252c27'
-        self.browser_container.setStyleSheet(f"""
-            QWidget {{ background:{bg}; color:{text}; font-size:14px; }}
-            QFrame#browserTopbar {{ background:{bg}; border-bottom:1px solid {border}; }}
-            QLabel#browserBrand {{ color:{text}; font-size:18px; font-weight:600; }}
-            QLabel#browserDivider {{ color:{muted}; font-size:15px; }}
-            QLabel#browserTitle {{ color:{muted}; font-size:13px; padding-left:3px; }}
-            QLabel#browserClock {{ color:{muted}; font-family:monospace; font-size:13px; padding:0 4px; }}
-            QLabel#browserStatus {{ background:{bg}; color:{muted}; padding:0 28px; font-size:12px; }}
-            QToolButton#browserIcon {{ min-width:38px; min-height:38px; padding:0; border:1px solid transparent; border-radius:11px; background:transparent; color:{muted}; font-size:19px; }}
-            QToolButton#browserIcon:hover {{ background:{raised}; border-color:{border}; color:{text}; }}
-            QMenu {{ background:{surface}; color:{text}; border:1px solid {border}; border-radius:12px; padding:6px; }}
-            QMenu::item {{ padding:8px 18px; border-radius:7px; }}
-            QMenu::item:selected {{ background:{raised}; color:{text}; }}
-        """)
+        if getattr(self,'browser_theme',None)==theme:return
+        self.browser_theme=theme
+        self.update_browser_header()
 
     def toggle_browser_theme(self):
         current=self.service.state.data.get('theme','dark')
         self.service.dispatch('settings',{'theme':'light' if current!='light' else 'dark'})
         self.tick()
+
+    def browser_load_started(self):
+        self.update_browser_header(loading=True);self.browser_status.hide()
+
+    def browser_load_finished(self,ok):
+        self.update_browser_header()
+        self.browser_status.setText('' if ok else 'تعذّر تحميل الصفحة؛ يمكنك إعادة المحاولة أو فتحها خارجيًا')
+        self.browser_status.setVisible(not ok)
 
     def open_browser(self,url=ARCHIVE_URL):
         if self.browser is None:self.build_browser()
@@ -299,7 +296,6 @@ class MainWindow(QMainWindow):
                     self.manual_notice=manual.session_id;self.notify('انتهى وقت الجلسة','سجّل ما أنجزته من المؤقت')
             data=self.service.snapshot(self.selected_day)
             self.sync_browser_theme(data['settings'].get('theme','dark'))
-            if hasattr(self,'browser_clock'):self.browser_clock.setText(datetime.now().strftime('%H:%M'))
             self.bridge.stateChanged.emit(json.dumps(data,ensure_ascii=False))
             wanted=data['settings']['floating_enabled']
             if self.floating.isVisible()!=wanted:self.floating.setVisible(wanted)
@@ -330,7 +326,7 @@ def main():
     args=parser.parse_args()
     if args.check:
         root=asset_root()
-        for name in ('schedule.json','ui/index.html','ui/app.js','ui/app.css'):
+        for name in ('schedule.json','ui/index.html','ui/app.js','ui/app.css','ui/browser-header.html'):
             if not (root/name).is_file():raise RuntimeError('Missing bundled asset: '+name)
         print('Desktop dependencies and assets available:',BINDING);return 0
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts,True)
