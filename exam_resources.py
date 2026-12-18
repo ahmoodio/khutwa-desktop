@@ -115,19 +115,15 @@ class ResourceLibrary:
             return record
 
     def remove(self, record_id):
-        # Keep the PDF so that removing a list entry is reversible.
         with self.lock:
             rows = self.records()
             row = next((r for r in rows if r['id']==record_id),None)
             if row is None: raise ValueError('الملف غير موجود في المكتبة.')
-            self._save([r for r in rows if r['id']!=record_id])
+            remaining = [r for r in rows if r['id']!=record_id]
+            self._save(remaining)
+            if not any(r['filename']==row['filename'] for r in remaining):
+                (self.root/'files'/row['filename']).unlink(missing_ok=True)
             return row
-
-    def restore(self, row):
-        with self.lock:
-            rows = self.records()
-            if not any(r['id']==row['id'] for r in rows):
-                rows.append(row);self._save(rows)
 
 
 def practice_task(schedule, state, subject, now):

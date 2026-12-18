@@ -217,7 +217,6 @@ class DesktopService:
                 return dict(records=self.library.records(),subjects=self.schedule.subjects,warning=self.library.warning)
             if command=='resource_mark':self.library.mark_practiced(args['id'],args['practiced']);return True
             if command=='resource_remove':return self.library.remove(args['id'])
-            if command=='resource_restore':self.library.restore(args['record']);return True
             if command=='practice_resource':
                 task=practice_task(self.schedule,self.state,args['subject'],now)
                 if task is None:raise ValueError('لا توجد جلسة تطبيق غير مكتملة قبل امتحان هذه المادة.')

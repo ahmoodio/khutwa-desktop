@@ -1,3 +1,9 @@
+Khutwa 1.1.1 fixes PDF deletion and portable data cleanup.
+
+- Deleting a PDF from the library now asks for confirmation, removes the entry and deletes the actual PDF file from disk once no other entry uses it.
+- The Linux AppImage stores its portable `Khutwa/data` folder beside the AppImage, including downloaded, imported and exported PDFs.
+- Existing schedules, progress and remaining PDFs are preserved when updating.
+
 Khutwa 1.1.0 adds subjects and structured units to the study planner.
 
 - Biology is available in archived subjects and can be restored explicitly.

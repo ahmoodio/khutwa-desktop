@@ -57,16 +57,23 @@ class ResourceTests(unittest.TestCase):
         self.library.mark_practiced(record['id'],False)
         self.assertFalse(self.library.records()[0]['practiced'])
 
-    def test_remove_can_be_undone_without_losing_the_pdf(self):
-        record=self.add()
-        path=self.library.path_for(record['id'])
-        removed=self.library.remove(record['id'])
-        self.assertFalse(self.library.records())
+    def test_remove_deletes_the_pdf_and_keeps_shared_copy_until_last_entry(self):
+        paper=self.add()
+        answer=self.add(kind='answers')
+        path=self.library.path_for(paper['id'])
+        self.library.remove(paper['id'])
+        self.assertEqual([row['id'] for row in self.library.records()],[answer['id']])
         self.assertTrue(path.is_file())
-        self.library.restore(removed)
-        self.assertEqual(self.library.path_for(record['id']),path)
-        self.library.restore(removed)
-        self.assertEqual(len(self.library.records()),1)
+        self.library.remove(answer['id'])
+        self.assertFalse(self.library.records())
+        self.assertFalse(path.exists())
+        with self.assertRaises(ValueError):self.library.remove(paper['id'])
+
+    def test_remove_tolerates_a_pdf_already_missing_from_disk(self):
+        record=self.add()
+        self.library.path_for(record['id']).unlink()
+        self.library.remove(record['id'])
+        self.assertFalse(self.library.records())
 
     def test_rejects_saved_html_and_cleans_partial_import(self):
         self.source.write_text('<html>Access denied</html>')

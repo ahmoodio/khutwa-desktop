@@ -230,7 +230,7 @@ class ResourcesPage(Gtk.Box):
                 start.connect('clicked',lambda _,r=record:self.start_practice(r))
                 actions.append(start)
             remove=Gtk.Button(icon_name='user-trash-symbolic')
-            remove.add_css_class('flat');remove.set_tooltip_text('إزالة من المكتبة مع إمكانية التراجع')
+            remove.add_css_class('flat');remove.set_tooltip_text('حذف الملف نهائيًا من الجهاز')
             remove.connect('clicked',lambda _,r=record:self.remove_record(r))
             actions.append(remove)
             card.append(actions)
@@ -258,18 +258,19 @@ class ResourcesPage(Gtk.Box):
             self.window.toast('تعذّر حفظ حالة الملف: '+str(exc));self.render()
 
     def remove_record(self,record):
-        try:
-            removed=self.library.remove(record['id'])
-            self.render()
-            toast=Adw.Toast.new('أُزيل الملف من قائمة المكتبة.')
-            toast.set_button_label('تراجع')
-            toast.connect('button-clicked',lambda *_:self.restore_record(removed))
-            self.window.toasts.add_toast(toast)
-        except (OSError,ValueError) as exc:self.window.toast(str(exc))
-
-    def restore_record(self,record):
-        try:self.library.restore(record);self.render()
-        except OSError as exc:self.window.toast(str(exc))
+        dialog=Adw.AlertDialog(heading='حذف ملف PDF',
+            body=f"سيُحذف الملف «{record['title']}» نهائيًا من جهازك. لا يمكن التراجع عن هذا الإجراء.")
+        dialog.add_response('cancel','إلغاء')
+        dialog.add_response('delete','حذف نهائيًا')
+        dialog.set_response_appearance('delete',Adw.ResponseAppearance.DESTRUCTIVE)
+        def response(_,choice):
+            if choice!='delete':return
+            try:
+                self.library.remove(record['id']);self.render()
+                self.window.toast('حُذف ملف PDF من جهازك.')
+            except (OSError,ValueError) as exc:self.window.toast(str(exc))
+        dialog.connect('response',response)
+        dialog.present(self)
 
     def choose_file(self,*_):
         dialog=Gtk.FileDialog(title='اختر ملف أسئلة أو إجابة PDF')

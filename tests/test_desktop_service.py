@@ -111,5 +111,9 @@ class DesktopServiceTests(unittest.TestCase):
         self.assertTrue(self.service.library.path_for(row['id']).is_relative_to(self.root/'data'))
         self.assertFalse(Path(row['filename']).is_absolute())
         self.assertEqual(self.service.dispatch('resources')['records'][0]['title'],'Practice')
+        path=self.service.library.path_for(row['id'])
+        self.service.dispatch('resource_remove',dict(id=row['id']))
+        self.assertFalse(path.exists())
+        self.assertFalse(self.service.dispatch('resources')['records'])
 
 if __name__=='__main__':unittest.main()
