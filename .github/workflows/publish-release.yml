@@ -1,4 +1,4 @@
-name: Publish Khutwa 1.0.0 release
+name: Publish Khutwa 1.0.1 release
 
 on:
   workflow_run:
@@ -14,7 +14,7 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main' &&
-      contains(github.event.workflow_run.head_commit.message, '[publish-release-v1.0.0]')
+      contains(github.event.workflow_run.head_commit.message, '[publish-release-v1.0.1]')
     runs-on: ubuntu-latest
     steps:
       - name: Download the native build artifacts
@@ -25,16 +25,21 @@ jobs:
           TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          mkdir -p release-assets/windows release-assets/apple release-assets/intel
+          mkdir -p release-assets/linux release-assets/windows release-assets/apple release-assets/intel
+          gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-Linux-x86_64 --dir /tmp/khutwa-linux
           gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-Windows-x64 --dir /tmp/khutwa-windows
           gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-macOS-Apple-Silicon --dir /tmp/khutwa-apple
           gh run download "$RUN_ID" --repo "$GH_REPO" --name Khutwa-macOS-Intel --dir /tmp/khutwa-intel
+          cp /tmp/khutwa-linux/Khutwa-Linux-x86_64.AppImage release-assets/linux/Khutwa-Linux-x86_64.AppImage
+          cp /tmp/khutwa-linux/Khutwa-Linux.zip release-assets/linux/Khutwa-Linux.zip
           cp /tmp/khutwa-windows/Khutwa-Windows.zip release-assets/windows/Khutwa-Windows-x64.zip
           cp /tmp/khutwa-apple/Khutwa-macOS.dmg release-assets/apple/Khutwa-macOS-Apple-Silicon.dmg
           cp /tmp/khutwa-apple/Khutwa-macOS.zip release-assets/apple/Khutwa-macOS-Apple-Silicon.zip
           cp /tmp/khutwa-intel/Khutwa-macOS.dmg release-assets/intel/Khutwa-macOS-Intel.dmg
           cp /tmp/khutwa-intel/Khutwa-macOS.zip release-assets/intel/Khutwa-macOS-Intel.zip
-          gh release create v1.0.0 \
+          gh release create v1.0.1 \
+            release-assets/linux/Khutwa-Linux-x86_64.AppImage \
+            release-assets/linux/Khutwa-Linux.zip \
             release-assets/windows/Khutwa-Windows-x64.zip \
             release-assets/apple/Khutwa-macOS-Apple-Silicon.dmg \
             release-assets/apple/Khutwa-macOS-Apple-Silicon.zip \
@@ -42,5 +47,5 @@ jobs:
             release-assets/intel/Khutwa-macOS-Intel.zip \
             --repo "$GH_REPO" \
             --target "$TARGET_SHA" \
-            --title "Khutwa 1.0.0" \
-            --notes "Windows and macOS builds for Khutwa. Extract the Windows ZIP and keep its app folder together. On macOS, copy the Khutwa folder from the DMG to Documents before launching."
+            --title "Khutwa 1.0.1" \
+            --notes "Khutwa desktop builds for Linux, Windows and macOS. Linux: make the AppImage executable and open it; use --appimage-extract-and-run if FUSE is unavailable. Windows: extract the ZIP and keep the app folder together. macOS: copy the Khutwa folder from the DMG to Documents before launching."
