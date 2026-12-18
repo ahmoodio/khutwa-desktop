@@ -6,4 +6,4 @@ if [[ ! -x /usr/bin/python3 ]]; then
     exit 1
 fi
 /usr/bin/python3 "$khutwa_app_dir/check_dependencies.py"
-exec /usr/bin/python3 "$khutwa_app_dir/app.py" "$@"
+exec /usr/bin/python3 "$khutwa_app_dir/gtk_app.py" "$@"
