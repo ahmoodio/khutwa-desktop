@@ -5,6 +5,7 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easing='cubic-bezier(.22,1,.36,1)';
 const wait=animation=>animation.finished.catch(()=>{});
 let themeBusy=false;
+let removedLayout=null;
 async function theme(update,origin){
  if(themeBusy)return;
  themeBusy=true;
@@ -13,9 +14,16 @@ async function theme(update,origin){
   const box=origin?.getBoundingClientRect();
   const x=box?box.x+box.width/2:innerWidth/2,y=box?box.y+box.height/2:0;
   const radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
-  const transition=document.startViewTransition(update);
-  await transition.ready;
-  await wait(document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${radius}px at ${x}px ${y}px)`]}, {duration:420,easing,pseudoElement:'::view-transition-new(root)'}));
+  let transition;
+  try{
+   transition=document.startViewTransition(update);
+   await transition.ready;
+   await wait(document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${radius}px at ${x}px ${y}px)`]}, {duration:420,easing,pseudoElement:'::view-transition-new(root)'}));
+  }catch(error){
+   // A resize or unsupported animation must not prevent the actual theme change.
+   if(transition){transition.skipTransition();await transition.updateCallbackDone;}
+   else await update();
+  }
  }finally{themeBusy=false;}
 }
 function toast(message){
@@ -50,6 +58,7 @@ function rollNumbers(root,previous){
 }
 async function collapse(node){
  if(!node||reduced())return;
+ removedLayout=new Map([...document.querySelectorAll('[data-motion-key]')].map(n=>[n.dataset.motionKey,n.getBoundingClientRect()]));
  await wait(node.animate([{opacity:1,transform:'scaleY(1)'},{opacity:0,transform:'scaleY(.2)'}],{duration:180,easing}));
 }
 function reflow(container,change){
@@ -75,6 +84,14 @@ document.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'||
 document.addEventListener('pointerup',event=>{if(!gesture)return;const {row,x,y}=gesture;gesture=null;const dx=event.clientX-x,dy=event.clientY-y;if(Math.abs(dx)>70&&Math.abs(dy)<35){const actions=row.querySelector('.task-actions');if(actions){const opened=row.classList.toggle('swipe-open');row.querySelector('.task-options')?.setAttribute('aria-expanded',String(opened));}}});
 document.addEventListener('pointercancel',()=>{gesture=null;});
 function enhance(root,previous){
+ if(removedLayout&&!reduced()){
+  for(const node of root.querySelectorAll('[data-motion-key]')){
+   const old=removedLayout.get(node.dataset.motionKey);if(!old)continue;
+   const now=node.getBoundingClientRect(),dy=old.top-now.top,dx=old.left-now.left;
+   if(dx||dy)node.animate({transform:[`translate(${dx}px,${dy}px)`,'none']},{duration:260,easing});
+  }
+ }
+ removedLayout=null;
  rollNumbers(root,previous);
  for(const carousel of root.querySelectorAll('.exam-list')){
   const cards=[...carousel.children];

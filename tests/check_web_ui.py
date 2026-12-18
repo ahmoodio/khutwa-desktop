@@ -29,6 +29,7 @@ INIT=r'''(() => {
 
 with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright() as playwright:
     service=DesktopService(ROOT,profile,clock=lambda:datetime(2026,12,17,13,5,tzinfo=ZONE))
+    service.dispatch('settings',{'theme':'dark'})
     def request(raw):
         item=json.loads(raw)
         try:return json.dumps(dict(ok=True,result=service.dispatch(item['command'],item.get('args'))),ensure_ascii=False)
@@ -59,7 +60,7 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
         # Theme wipe and persisted theme.
         page.locator('#theme-button').click();page.wait_for_function("document.documentElement.dataset.theme==='light'")
         assert service.state.data['theme']=='light'
-        page.screenshot(path=str(OUT/'focus-light.png'),full_page=True)
+        page.screenshot(path=str(OUT/'focus-light.png'),full_page=True,animations='disabled')
         page.locator('#theme-button').click();page.wait_for_function("document.documentElement.dataset.theme==='dark'")
         # Every view, keyboard focus, overflow across three viewport sizes.
         for width in (1320,768,390):
@@ -81,7 +82,7 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
             page.locator('[data-action="exam-next"]').click()
             page.wait_for_timeout(350)
             page.evaluate('window.scrollTo(0,0)')
-            page.screenshot(path=str(OUT/f'focus-{width}.png'),full_page=False)
+            page.screenshot(path=str(OUT/f'focus-{width}.png'),full_page=False,animations='disabled')
         page.set_viewport_size({'width':1320,'height':1000})
         page.locator('[data-page="plan"]').click();page.locator('[data-day-section]').first.wait_for()
         assert page.locator('[data-day-section]').count()==14
@@ -130,7 +131,7 @@ with TemporaryDirectory(prefix='khutwa-web-check-') as profile,sync_playwright()
     except Exception:
         import base64
         try:
-            page.screenshot(path=str(OUT/'failure.png'),full_page=True)
+            page.screenshot(path=str(OUT/'failure.png'),full_page=True,animations='disabled')
             print('KHUTWA_SCREENSHOT:failure.png:'+base64.b64encode((OUT/'failure.png').read_bytes()).decode(),flush=True)
         except Exception:pass
         raise

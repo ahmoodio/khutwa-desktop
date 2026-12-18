@@ -74,7 +74,7 @@ button:active:not(:disabled){transform:scale(.98)}
 .check-control:has(input:checked)::before{background:var(--accent);border-color:var(--accent)}
 .check-control svg{pointer-events:none;position:absolute;inset:1px;width:18px;height:18px;stroke:var(--accent-ink);fill:none;stroke-width:2;stroke-dasharray:24;stroke-dashoffset:24}
 .check-control:has(input:checked) svg{stroke-dashoffset:0;transition:stroke-dashoffset 260ms var(--ease)}
-.subject-fan{display:flex;align-items:center;gap:0;padding-inline:4px;margin-block:0 24px;isolation:isolate;flex-wrap:wrap}
+.subject-fan{display:flex;flex-direction:row;align-items:center;gap:0;padding-inline:4px;margin-block:0 24px;isolation:isolate;flex-wrap:wrap}
 .subject-fan button{position:relative;min-width:44px;min-height:44px;border-radius:10px;margin-inline-start:-4px;background:var(--surface);padding:4px 12px;font-size:13px;transition:transform 200ms var(--ease),background 160ms var(--ease);z-index:1}
 .subject-fan:hover button,.subject-fan:focus-within button{transform:translateX(calc(var(--fan-index) * -3px))}
 .subject-fan button:hover,.subject-fan button:focus-visible{z-index:2;background:var(--soft);color:var(--accent);transform:translateY(-3px)}
@@ -125,3 +125,5 @@ dialog form{display:flex;flex-direction:column;min-height:0}
 
 .task-options{display:none}
 @media(max-width:640px){.task-options{display:block;grid-column:2;justify-self:start;font-size:13px;background:transparent;border:0;color:var(--secondary);padding:4px 0}.task-row .task-actions{display:none}.task-row.swipe-open .task-actions{display:flex;transform:none}.task-row.swipe-open .task-actions .icon-button{background:var(--surface);border:1px solid var(--border)}}
+
+.loading-skeleton{display:grid;gap:16px;margin-block-start:24px;max-width:680px}.loading-skeleton span{height:24px;background:var(--raised);border-radius:6px}.loading-skeleton span:first-child{height:160px}.loading-skeleton span:last-child{width:60%}
